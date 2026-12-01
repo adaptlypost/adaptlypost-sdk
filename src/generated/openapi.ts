@@ -1287,7 +1287,7 @@ export interface paths {
         put?: never;
         /**
          * Register a webhook endpoint
-         * @description Registers a URL. Without `events`, or with an empty list, it receives post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed, image.failed; with `events` it receives only the events listed. The inbox events (comment.created, comment.replied, mention.created, message.received, review.created) are opt-in: a webhook receives one only when its `events` names it. They come from the inbox sync, which runs every 10 minutes per account, so they arrive within about 10 minutes, not in real time; comment.replied also fires right away for a reply sent through AdaptlyPost. The first sync of an account, or of a channel, imports its history without firing events. Deliveries are HTTP POSTs with a WebhookEventPayload body, retried up to 5 times with exponential backoff. Each request includes `x-adaptly-signature`, `x-adaptly-timestamp`, `x-adaptly-event`, and `x-adaptly-webhook-id` headers. A webhook whose deliveries have all failed for 3 hours emails its creator a warning. It is auto-disabled once its deliveries have all failed for 3 days, with no successful delivery in that time, and at once when the endpoint answers 410 Gone. Its creator gets an email when it is disabled. A successful delivery or re-enabling the webhook starts the count again. Requires the `webhooks.manage` permission.
+         * @description Registers a URL. Without `events`, or with an empty list, it receives post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed, image.failed; with `events` it receives only the events listed. The inbox events (comment.created, comment.replied, mention.created, message.received, review.created) are opt-in: a webhook receives one only when its `events` names it. They come from the inbox sync, which runs every 10 minutes per account, so they arrive within about 10 minutes, not in real time; comment.replied also fires right away for a reply sent through AdaptlyPost. The first sync of an account, or of a channel, imports its history without firing events. post.manual_due is opt-in too: it fires when the reminder for a post published by hand goes out, with the post and its media URLs in `data.post`. Deliveries are HTTP POSTs with a WebhookEventPayload body, retried up to 5 times with exponential backoff. Each request includes `x-adaptly-signature`, `x-adaptly-timestamp`, `x-adaptly-event`, and `x-adaptly-webhook-id` headers. A webhook whose deliveries have all failed for 3 hours emails its creator a warning. It is auto-disabled once its deliveries have all failed for 3 days, with no successful delivery in that time, and at once when the endpoint answers 410 Gone. Its creator gets an email when it is disabled. A successful delivery or re-enabling the webhook starts the count again. Requires the `webhooks.manage` permission.
          */
         post: operations["createWebhook"];
         delete?: never;
@@ -1658,18 +1658,18 @@ export interface components {
             error: string | null;
         };
         /** @enum {string} */
-        PlatformType: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS";
+        PlatformType: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL";
         /**
          * @description `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS and TELEGRAM, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK. A TIKTOK carousel takes JPEG or WebP photos only. INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE has no carousel. `DOCUMENT` publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post, and is LinkedIn only: any other platform in the same request is rejected with a 400
          * @enum {string}
          */
         ContentType: "TEXT" | "IMAGE" | "VIDEO" | "CAROUSEL" | "DOCUMENT";
         /** @enum {string} */
-        PostStatus: "DRAFT" | "SCHEDULED" | "PENDING" | "PUBLISHING" | "COMPLETED" | "PARTIAL_FAILURE" | "FAILED";
+        PostStatus: "DRAFT" | "SCHEDULED" | "PENDING" | "PUBLISHING" | "AWAITING_MANUAL" | "COMPLETED" | "PARTIAL_FAILURE" | "FAILED";
         /** @enum {string} */
-        PlatformPostStatus: "PENDING" | "PUBLISHING" | "PUBLISHED" | "FAILED";
+        PlatformPostStatus: "PENDING" | "PUBLISHING" | "AWAITING_MANUAL" | "PUBLISHED" | "FAILED";
         /** @enum {string} */
-        WebhookEventName: "post.published" | "post.partially_failed" | "post.failed" | "post.scheduled" | "account.unauthorized" | "image.completed" | "image.failed" | "comment.created" | "comment.replied" | "mention.created" | "message.received" | "review.created";
+        WebhookEventName: "post.published" | "post.partially_failed" | "post.failed" | "post.scheduled" | "post.manual_due" | "account.unauthorized" | "image.completed" | "image.failed" | "comment.created" | "comment.replied" | "mention.created" | "message.received" | "review.created";
         /** @enum {string} */
         InboxStatus: "UNREAD" | "READ" | "DONE";
         /**
@@ -3092,7 +3092,7 @@ export interface components {
              */
             visibility?: "PUBLIC" | "PRIVATE";
             /** @description Platforms the client can pick. Omit or send [] for every platform */
-            allowedPlatforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS")[];
+            allowedPlatforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
             /** @description Accounts the link can connect in total. Reconnecting an account it already connected does not count again */
             maxAccounts?: number;
             /**
@@ -3114,7 +3114,7 @@ export interface components {
              * @description Publicly reachable https endpoint. Hosts that resolve to local, private or internal network addresses are refused
              */
             url: string;
-            /** @description The events to receive. Leave it out or send [] for post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed, image.failed. The inbox events are delivered only when listed here */
+            /** @description The events to receive. Leave it out or send [] for post.published, post.partially_failed, post.failed, post.scheduled, account.unauthorized, image.completed, image.failed. The inbox events and post.manual_due are delivered only when listed here */
             events?: components["schemas"]["WebhookEventName"][];
         };
         UpdateWebhookRequest: {
@@ -4055,9 +4055,9 @@ export interface operations {
                 offset?: number;
                 sortOrder?: "NEWEST" | "OLDEST";
                 /** @description Filter by status */
-                statuses?: ("DRAFT" | "SCHEDULED" | "PENDING" | "PUBLISHING" | "COMPLETED" | "PARTIAL_FAILURE" | "FAILED")[];
+                statuses?: ("DRAFT" | "SCHEDULED" | "PENDING" | "PUBLISHING" | "AWAITING_MANUAL" | "COMPLETED" | "PARTIAL_FAILURE" | "FAILED")[];
                 /** @description Posts targeting any of these platforms */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
                 /** @description Posts carrying any of these labels */
                 labelIds?: string[];
                 startDate?: string;
@@ -6691,14 +6691,14 @@ export interface operations {
                         name: string | null;
                         /** @enum {string} */
                         visibility: "PUBLIC" | "PRIVATE";
-                        allowedPlatforms: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS")[];
+                        allowedPlatforms: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
                         maxAccounts: number | null;
                         /** Format: uri */
                         returnUrl: string | null;
                         /** @description One URL per platform the link offers that connects through the network's own consent screen. Bluesky and Telegram are left out: they connect on the link page. Add `server` to the Mastodon URL and `site` to the WordPress URL; add `via=facebook` to the Instagram URL to connect an Instagram account through its Facebook Page */
                         startUrls: {
                             /** @enum {string} */
-                            platform: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS";
+                            platform: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL";
                             /** Format: uri */
                             url: string;
                         }[];
@@ -8973,7 +8973,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
             };
@@ -9041,7 +9041,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 granularity?: "DAILY" | "WEEKLY" | "MONTHLY";
@@ -9180,7 +9180,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
@@ -9257,7 +9257,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
@@ -9329,7 +9329,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 limit?: number;
