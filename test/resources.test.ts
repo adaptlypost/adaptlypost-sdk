@@ -148,6 +148,17 @@ describe('labels', () => {
     expect(calls[0]?.url.pathname).toBe('/post/api/v1/labels');
   });
 
+  it('creates a label in the workspace', async () => {
+    const { fetch, calls } = fakeFetch(() => json(201, { id: 'label-acme', name: 'Acme', color: '#3B82F6' }));
+
+    const label = await client(fetch).labels.create({ name: 'Acme', color: '#3b82f6' });
+
+    expect(label.id).toBe('label-acme');
+    expect(calls[0]?.method).toBe('POST');
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/labels');
+    expect(calls[0]?.body).toEqual({ name: 'Acme', color: '#3b82f6' });
+  });
+
   it('replaces the labels of a post in any status', async () => {
     const { fetch, calls } = fakeFetch(() =>
       json(200, { id: 'post-1', status: 'COMPLETED', labels: [{ id: 'label-acme', name: 'Acme', color: '#3B82F6' }] }),

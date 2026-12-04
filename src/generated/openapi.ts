@@ -393,11 +393,15 @@ export interface paths {
         };
         /**
          * List the labels of the workspace
-         * @description Returns every label of the workspace, sorted by name. Labels are created in the AdaptlyPost app. Pass their `id`s in `labelIds` when you create or update a post, or as the `labelIds` filter of GET /social-posts. Requires the `posts.read` permission.
+         * @description Returns every label of the workspace, sorted by name. Pass their `id`s in `labelIds` when you create or update a post, or as the `labelIds` filter of GET /social-posts. Requires the `posts.read` permission.
          */
         get: operations["listLabels"];
         put?: never;
-        post?: never;
+        /**
+         * Create a label
+         * @description Adds a label to the workspace. Pass its `id` in `labelIds` of a post. Label names are unique within a workspace. Requires the `posts.draft` permission.
+         */
+        post: operations["createLabel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -709,7 +713,7 @@ export interface paths {
         };
         /**
          * Search Instagram music and original sounds for a Reel
-         * @description Returns audio Meta has cleared for third-party publishing, which can differ from what the Instagram app shows. Leave out `searchQuery` to get what is trending. Only works for Instagram accounts with `supportsInstagramAudio: true`; pass the chosen `audioId` in `instagramConfigs[].audio`. Requires the `posts.draft` permission.
+         * @description Returns audio Meta has cleared for third-party publishing, which can differ from what the Instagram app shows. Leave out `searchQuery` to get what is trending. Only works for Instagram accounts with `supportsInstagramAudio: true`; pass the chosen `audioId` in `instagramConfigs[].audio`. Instagram publishes an `original_sound` pick as the account's own original audio, not linked to its creator; only `music` stays linked. Requires the `posts.draft` permission.
          */
         get: operations["searchInstagramAudio"];
         put?: never;
@@ -1592,7 +1596,7 @@ export interface components {
          * @description Holds the caption to this platform's character limit
          * @enum {string}
          */
-        CaptionPlatform: "TWITTER" | "BLUESKY" | "MASTODON" | "THREADS" | "PINTEREST" | "INSTAGRAM" | "TIKTOK" | "LINKEDIN" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS";
+        CaptionPlatform: "TWITTER" | "BLUESKY" | "MASTODON" | "THREADS" | "PINTEREST" | "INSTAGRAM" | "TIKTOK" | "LINKEDIN" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "REDDIT";
         /**
          * @description The image comes back at exactly this ratio: 1:1 is 1024x1024, 3:2 is 1536x1024, 2:3 is 1024x1536, 5:4 is 1280x1024, 4:5 is 1024x1280, 16:9 is 1536x864, 9:16 is 864x1536, 21:9 is 1792x768 and 9:21 is 768x1792. With your own Google key Google picks the pixel size, and 9:21 comes back as 9:16
          * @default 1:1
@@ -1658,7 +1662,7 @@ export interface components {
             error: string | null;
         };
         /** @enum {string} */
-        PlatformType: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL";
+        PlatformType: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT";
         /**
          * @description `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS and TELEGRAM, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK. A TIKTOK carousel takes JPEG or WebP photos only. INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE has no carousel. `DOCUMENT` publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post, and is LinkedIn only: any other platform in the same request is rejected with a 400
          * @enum {string}
@@ -2015,6 +2019,8 @@ export interface components {
             text: string;
             /** @description How many minutes after the platform publishes to post the comment, up to 10080 (7 days). Omit it or send 0 to post right away. The comment is never posted sooner than 10 seconds after the post (60 on YouTube). Once the post is published the delay cannot be changed; deleting the post cancels a comment that has not gone out yet */
             delayMinutes?: number;
+            /** @description HTTPS image URLs to attach to the comment, uploaded through `POST /upload-urls`. Up to 4 on X, Threads, Bluesky and Mastodon, 1 on Facebook and LinkedIn. YouTube and Instagram comments take text only. Optional */
+            mediaUrls?: string[];
         };
         /** @enum {string} */
         FirstCommentStatus: "PENDING" | "PUBLISHED" | "FAILED";
@@ -2230,6 +2236,8 @@ export interface components {
             connectionId: string;
             /** @description Disclose that the post contains AI-generated content. Threads shows its "AI info" label on the post. Works on text, image, video and carousel posts; on a carousel the label covers the whole post. Thread replies do not carry it. Omit it or send `false` for no label. */
             aiGenerated?: boolean;
+            /** @description The topic of the post, sent to Threads as `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. Threads allows one topic per post and refuses periods (.) and ampersands (&). Thread replies do not carry it. */
+            topicTag?: string;
         };
         YouTubePostConfig: {
             connectionId: string;
@@ -2294,7 +2302,7 @@ export interface components {
         TumblrPostConfig: {
             /** @description The Tumblr account `id` from /social-accounts */
             connectionId: string;
-            /** @description Tumblr tags, without commas. A leading `#` is stripped and duplicates are dropped, ignoring case */
+            /** @description Tumblr tags, without commas. A leading `#` is stripped and duplicates are dropped */
             tags?: string[];
             /** @description Shown as a heading above the media and the text */
             title?: string;
@@ -2782,6 +2790,15 @@ export interface components {
             /** @description Publish now even when the draft has a planned date. Sending it with `scheduledAt` returns 400 */
             publishNow?: boolean;
         };
+        CreateLabelRequest: {
+            /** @description Trimmed before it is saved */
+            name: string;
+            /**
+             * @description Hex color the app shows the label in
+             * @example #3B82F6
+             */
+            color: string;
+        };
         SetPostLabelsRequest: {
             /** @description Label `id`s from GET /labels. They replace every label of the post, and `[]` removes them all. An id that is not a label of the workspace returns 400 */
             labelIds: string[];
@@ -2869,6 +2886,8 @@ export interface components {
              * @description When the first comment is due, set once the platform publishes. A comment with `firstCommentStatus` PENDING is queued within a minute of this time and stays PENDING until it is posted or fails
              */
             firstCommentDueAt?: string;
+            /** @description The image URLs attached to the first comment. Empty when it is text only */
+            firstCommentMediaUrls: string[];
             /** @description The replies set through `threadReplies`, in order. Empty when the platform has no thread */
             threadReplies: string[];
             /** @description Parallel to `threadReplies`: the image URLs of each reply, an empty array for a reply without images */
@@ -2967,6 +2986,8 @@ export interface components {
             twitterAiGenerated?: boolean;
             /** @description Set when the Threads post carries the AI info label; see `ThreadsPostConfig.aiGenerated` */
             threadsAiGenerated?: boolean;
+            /** @description The topic sent to Threads; see `ThreadsPostConfig.topicTag` */
+            threadsTopicTag?: string;
             googleBusinessTopicType?: string;
             googleBusinessCallToActionType?: string;
             googleBusinessCallToActionUrl?: string;
@@ -3092,7 +3113,7 @@ export interface components {
              */
             visibility?: "PUBLIC" | "PRIVATE";
             /** @description Platforms the client can pick. Omit or send [] for every platform */
-            allowedPlatforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
+            allowedPlatforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
             /** @description Accounts the link can connect in total. Reconnecting an account it already connected does not count again */
             maxAccounts?: number;
             /**
@@ -4057,7 +4078,7 @@ export interface operations {
                 /** @description Filter by status */
                 statuses?: ("DRAFT" | "SCHEDULED" | "PENDING" | "PUBLISHING" | "AWAITING_MANUAL" | "COMPLETED" | "PARTIAL_FAILURE" | "FAILED")[];
                 /** @description Posts targeting any of these platforms */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
                 /** @description Posts carrying any of these labels */
                 labelIds?: string[];
                 startDate?: string;
@@ -5045,6 +5066,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createLabel: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLabelRequest"];
+            };
+        };
+        responses: {
+            /** @description The new label */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Label"];
+                };
+            };
+            /** @description Invalid name or color, or the workspace already has 100 labels */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `posts.draft` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description The workspace already has a label with this name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Rate limit exceeded */
@@ -6691,14 +6784,14 @@ export interface operations {
                         name: string | null;
                         /** @enum {string} */
                         visibility: "PUBLIC" | "PRIVATE";
-                        allowedPlatforms: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
+                        allowedPlatforms: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
                         maxAccounts: number | null;
                         /** Format: uri */
                         returnUrl: string | null;
                         /** @description One URL per platform the link offers that connects through the network's own consent screen. Bluesky and Telegram are left out: they connect on the link page. Add `server` to the Mastodon URL and `site` to the WordPress URL; add `via=facebook` to the Instagram URL to connect an Instagram account through its Facebook Page */
                         startUrls: {
                             /** @enum {string} */
-                            platform: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL";
+                            platform: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT";
                             /** Format: uri */
                             url: string;
                         }[];
@@ -8973,7 +9066,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
             };
@@ -9041,7 +9134,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 granularity?: "DAILY" | "WEEKLY" | "MONTHLY";
@@ -9180,7 +9273,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
@@ -9257,7 +9350,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
@@ -9329,7 +9422,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 limit?: number;

@@ -61,15 +61,23 @@ await adaptly.posts.publish(created.postId, { timezone: 'UTC', publishNow: true 
 await adaptly.posts.retry(created.postId);
 
 const { labels } = await adaptly.labels.list();
-const acme = labels.find((label) => label.name === 'Acme');
-if (acme) {
-  await adaptly.posts.update(created.postId, { labelIds: [acme.id] });
-}
+const acme =
+  labels.find((label) => label.name === 'Acme') ?? (await adaptly.labels.create({ name: 'Acme', color: '#3B82F6' }));
+await adaptly.posts.update(created.postId, { labelIds: [acme.id] });
 
 await adaptly.posts.setLabels(created.postId, { labelIds: [] });
+
+await adaptly.posts.create({
+  text: 'Shipping today',
+  contentType: 'TEXT',
+  timezone: 'UTC',
+  platforms: ['THREADS'],
+  threadsConnectionIds: ['<threads account id>'],
+  threadsConfigs: [{ connectionId: '<threads account id>', topicTag: 'Product launch' }],
+});
 ```
 
-`validate` runs every check a create runs and returns the problems without creating anything. Labels are created in the AdaptlyPost app. `labels.list` returns their ids for `labelIds` on create and update, where an update with `labelIds` replaces the labels of the post and `[]` removes them. `posts.setLabels` replaces the labels of a post in any status, a published one included. Labels never reach a platform. `posts.list({ labelIds })` returns the posts carrying any of them. `listAll` pages through the results for you. So do `recurringPosts.listAll`, `analytics.postsAll` and the inbox `listAll` methods.
+`validate` runs every check a create runs and returns the problems without creating anything. `labels.create` adds a label to the workspace and needs the `posts.draft` permission. Names are unique per workspace, so a taken name throws `ConflictError`; take that label from `labels.list` instead. A workspace holds up to 100 labels. `labels.list` returns their ids for `labelIds` on create and update, where an update with `labelIds` replaces the labels of the post and `[]` removes them. `posts.setLabels` replaces the labels of a post in any status, a published one included. Labels never reach a platform. `posts.list({ labelIds })` returns the posts carrying any of them. `threadsConfigs[].topicTag` sets the topic of a Threads post, sent to Threads as `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. It takes 1 to 50 characters with no periods or ampersands, one topic per post, and thread replies don't carry it. A post returns it as `threadsTopicTag` on its Threads platform. `listAll` pages through the results for you. So do `recurringPosts.listAll`, `analytics.postsAll` and the inbox `listAll` methods.
 
 ## Media
 

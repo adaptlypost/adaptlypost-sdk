@@ -14,12 +14,19 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
   await adaptly.posts.publish(created.postId ?? '', { timezone: 'UTC', publishNow: true });
   await adaptly.posts.retry(created.postId ?? '');
   const { labels } = await adaptly.labels.list();
-  const acme = labels.find((label) => label.name === 'Acme');
-  if (acme) {
-    await adaptly.posts.update(created.postId ?? '', { labelIds: [acme.id] });
-  }
+  const acme =
+    labels.find((label) => label.name === 'Acme') ?? (await adaptly.labels.create({ name: 'Acme', color: '#3B82F6' }));
+  await adaptly.posts.update(created.postId ?? '', { labelIds: [acme.id] });
 
   await adaptly.posts.setLabels(created.postId ?? '', { labelIds: [] });
+  await adaptly.posts.create({
+    text: 'Shipping today',
+    contentType: 'TEXT',
+    timezone: 'UTC',
+    platforms: ['THREADS'],
+    threadsConnectionIds: ['<threads account id>'],
+    threadsConfigs: [{ connectionId: '<threads account id>', topicTag: 'Product launch' }],
+  });
   const [photo] = await adaptly.media.upload({ fileName: 'launch.jpg', mimeType: 'image/jpeg', data: bytes });
   await adaptly.posts.create({
     text: 'We launched',
