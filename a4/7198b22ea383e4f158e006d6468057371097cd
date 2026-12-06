@@ -1,0 +1,33 @@
+README.md
+  s_83e32b534c2b61::t_b2c9ef42f2a38c 271-274,277
+package-lock.json
+  s_83e32b534c2b61::t_43505392d4ac02 3,9
+package.json
+  s_83e32b534c2b61::t_b6aa2625b5d004 3
+src/generated/openapi.ts
+  s_83e32b534c2b61::t_a4ce6703b4eb8c 1658-1662,1768-1787,10396-10461
+src/resources/ai.ts
+  s_83e32b534c2b61::t_70ee40cb76cd56 3-4,11-12,37-50
+src/types.ts
+  s_83e32b534c2b61::t_942f5036beebd5 55-56
+test/readme-examples.typecheck.ts
+  s_83e32b534c2b61::t_7916a0d1c2c475 90
+test/resources.test.ts
+  s_83e32b534c2b61::t_9e6f339cfb49bb 66-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a47198b22ea383e4f158e006d6468057371097cd",
+  "prompts": {},
+  "sessions": {
+    "s_83e32b534c2b61": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2c548cdd-7e15-4029-9306-f7ac300bb090",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
