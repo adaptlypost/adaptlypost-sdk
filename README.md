@@ -268,9 +268,13 @@ const { caption } = await adaptly.ai.generateCaption({ prompt: 'Launch post for 
 
 const { jobId } = await adaptly.ai.generateImage({ prompt: 'A rocket made of paper' });
 const image = await adaptly.ai.waitForImage(jobId);
+
+for await (const session of adaptly.ai.listAllImageSessions()) {
+  console.log(session.name, session.images?.map((img) => img.imageUrl));
+}
 ```
 
-Each call spends AI credits. `waitForImage` polls every 2 seconds for up to 3 minutes.
+Generating spends AI credits. `waitForImage` polls every 2 seconds for up to 3 minutes. `listImageSessions` and `listAllImageSessions` read the member's earlier image studio sessions, newest first, for free; pass an `imageUrl` in `mediaUrls` to post it.
 
 ## Errors
 

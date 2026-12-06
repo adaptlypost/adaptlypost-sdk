@@ -1655,7 +1655,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List image studio sessions
+         * @description Lists the calling member's own AI image studio sessions, the most recently used first, each with its images newest first. A session holds every image made from one conversation in the studio, whether from the app or from POST /ai/images. Pass an `imageUrl` in `mediaUrls` of POST /social-posts to post it: one URL for a single image, several in one post for a carousel. Requires the `ai.generate` permission.
+         */
+        get: operations["listImageSessions"];
         put?: never;
         /**
          * Start an image generation
@@ -1760,6 +1764,26 @@ export interface components {
             /** Format: uuid */
             imageId: string | null;
             error: string | null;
+        };
+        ImageSession: {
+            /** Format: uuid */
+            id: string;
+            /** @description The title the member gave the session, if any */
+            name: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            images: components["schemas"]["ImageSessionImage"][];
+        };
+        ImageSessionImage: {
+            /** Format: uuid */
+            id: string;
+            /** @description Public URL to pass in `mediaUrls` of POST /social-posts */
+            imageUrl: string;
+            prompt: string;
+            /** Format: date-time */
+            createdAt: string;
         };
         /** @enum {string} */
         PlatformType: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT";
@@ -10359,6 +10383,72 @@ export interface operations {
             };
             /** @description Insufficient credits */
             402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `ai.generate` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listImageSessions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image studio sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sessions: components["schemas"]["ImageSession"][];
+                        total: number;
+                        hasMore: boolean;
+                    };
+                };
+            };
+            /** @description Unknown query parameter or invalid paging */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

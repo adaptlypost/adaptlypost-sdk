@@ -87,6 +87,7 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
   const { caption } = await adaptly.ai.generateCaption({ prompt: 'Launch post', platform: 'LINKEDIN' });
   const { jobId } = await adaptly.ai.generateImage({ prompt: 'A rocket made of paper' });
   const image = await adaptly.ai.waitForImage(jobId ?? '');
+  for await (const session of adaptly.ai.listAllImageSessions()) console.log(session.images?.map((img) => img.imageUrl));
   try {
     await adaptly.posts.create(body);
   } catch (error) {

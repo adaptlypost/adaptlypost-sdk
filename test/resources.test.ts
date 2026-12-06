@@ -63,6 +63,40 @@ describe('media.upload', () => {
   });
 });
 
+describe('ai.listImageSessions', () => {
+  it('lists studio sessions with paging', async () => {
+    const session = {
+      id: 's1',
+      name: null,
+      createdAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: '2026-12-02T10:00:00.000Z',
+      images: [{ id: 'i1', imageUrl: 'https://cdn.adaptlypost.com/i1.png', prompt: 'a red bike', createdAt: '2026-12-02T10:00:00.000Z' }],
+    };
+    const { fetch, calls } = fakeFetch(() => json(200, { sessions: [session], total: 1, hasMore: false }));
+
+    const { sessions } = await client(fetch).ai.listImageSessions({ limit: 10, offset: 5 });
+
+    expect(sessions?.[0]?.images?.[0]?.imageUrl).toBe('https://cdn.adaptlypost.com/i1.png');
+    expect(calls[0]?.method).toBe('GET');
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/ai/images');
+    expect(calls[0]?.url.searchParams.get('limit')).toBe('10');
+    expect(calls[0]?.url.searchParams.get('offset')).toBe('5');
+  });
+
+  it('walks every session across pages', async () => {
+    const { fetch, calls } = fakeFetch(
+      () => json(200, { sessions: [{ id: 's1', images: [] }], total: 2, hasMore: true }),
+      () => json(200, { sessions: [{ id: 's2', images: [] }], total: 2, hasMore: false }),
+    );
+
+    const ids: (string | undefined)[] = [];
+    for await (const session of client(fetch).ai.listAllImageSessions({ limit: 1 })) ids.push(session.id);
+
+    expect(ids).toEqual(['s1', 's2']);
+    expect(calls.map((call) => call.url.searchParams.get('offset'))).toEqual(['0', '1']);
+  });
+});
+
 describe('ai.waitForImage', () => {
   it('polls the job until it completes', async () => {
     const { fetch, calls } = fakeFetch(

@@ -1,11 +1,14 @@
 import { APITimeoutError, AdaptlyPostError } from '../errors.js';
 import type { HttpClient, RequestOptions } from '../http.js';
-import type { ImageJob, RequestBody, ResponseBody } from '../types.js';
+import { paginate } from '../pagination.js';
+import type { ImageJob, ImageSession, QueryParams, RequestBody, ResponseBody } from '../types.js';
 import { segment } from './path.js';
 
 export const IMAGE_POLL_INTERVAL_MS = 2_000;
 export const IMAGE_WAIT_TIMEOUT_MS = 180_000;
 const FINISHED_IMAGE_STATUSES: ReadonlySet<ImageJob['status']> = new Set(['completed', 'failed']);
+
+type ListImageSessionsQuery = QueryParams<'listImageSessions'>;
 
 export interface WaitForImageOptions extends RequestOptions {
   intervalMs?: number;
@@ -29,6 +32,20 @@ export class Ai {
 
   getImageJob(jobId: string, options?: RequestOptions): Promise<ResponseBody<'getImageJob'>> {
     return this.http.get(`/ai/images/${segment(jobId)}`, undefined, options);
+  }
+
+  listImageSessions(query?: ListImageSessionsQuery, options?: RequestOptions): Promise<ResponseBody<'listImageSessions'>> {
+    return this.http.get('/ai/images', query, options);
+  }
+
+  listAllImageSessions(
+    query?: Omit<ListImageSessionsQuery, 'offset'>,
+    options?: RequestOptions,
+  ): AsyncGenerator<ImageSession> {
+    return paginate.byOffset(
+      (offset) => this.listImageSessions({ ...query, offset }, options),
+      (page) => page.sessions,
+    );
   }
 
   async waitForImage(jobId: string, options: WaitForImageOptions = {}): Promise<ImageJob> {
