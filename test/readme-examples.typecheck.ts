@@ -27,6 +27,51 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
     threadsConnectionIds: ['<threads account id>'],
     threadsConfigs: [{ connectionId: '<threads account id>', topicTag: 'Product launch' }],
   });
+  const { subreddits } = await adaptly.accounts.redditSubreddits('<reddit account id>');
+  const saas = subreddits.find((subreddit) => subreddit.name === 'SaaS');
+  await adaptly.posts.create({
+    text: 'We open-sourced our scheduler. Happy to answer questions.',
+    contentType: 'TEXT',
+    timezone: 'UTC',
+    platforms: ['REDDIT'],
+    redditConnectionIds: ['<reddit account id>'],
+    redditConfigs: [
+      {
+        connectionId: '<reddit account id>',
+        subreddit: 'SaaS',
+        title: 'We open-sourced our scheduler',
+        flairId: saas?.flairs[0]?.id,
+      },
+    ],
+  });
+  const { postingQueues } = await adaptly.postingQueues.list();
+  await adaptly.posts.create({
+    text: 'Tip of the week',
+    contentType: 'TEXT',
+    timezone: 'UTC',
+    accountIds,
+    queueId: postingQueues[0]?.id,
+    queuePosition: 'FIRST',
+  });
+  const planned = await adaptly.posts.create({
+    text: 'Our December issue is out',
+    contentType: 'TEXT',
+    timezone: 'UTC',
+    scheduledAt: '2026-12-10T09:00:00Z',
+    accountIds: ['<linkedin account id>', '<manual channel id>'],
+    publishManuallyAccountIds: ['<linkedin account id>'],
+  });
+  const post = await adaptly.posts.get(planned.postId ?? '');
+  for (const entry of post.platforms.filter((platform) => platform.publishManually)) {
+    await adaptly.posts.markPosted(post.id, entry.id, { postUrl: 'https://example.substack.com/p/december' });
+  }
+  await adaptly.posts.create({
+    text: 'Launch day',
+    contentType: 'TEXT',
+    timezone: 'UTC',
+    accountIds,
+    firstComments: [{ platform: 'THREADS', text: 'Screenshots below', mediaUrls: ['https://cdn.example.com/shot.png'] }],
+  });
   const [photo] = await adaptly.media.upload({ fileName: 'launch.jpg', mimeType: 'image/jpeg', data: bytes });
   await adaptly.posts.create({
     text: 'We launched',
@@ -47,6 +92,9 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
   } catch (error) {
     if (error instanceof PostValidationError) for (const issue of error.issues) console.log(issue.platform, issue.code);
   }
+  const preview = await adaptly.accounts.movePreview('<account id>', { workspaceId: '<target workspace id>' });
+  console.log(preview.movingPostCount, preview.splittingPostCount);
+  await adaptly.accounts.move('<account id>', { workspaceId: '<target workspace id>' });
   const workspace = await adaptly.workspaces.create({ name: 'Client B', connectionLimit: 10 });
   const invitation = await adaptly.invitations.send({
     email: 'ana@example.com',

@@ -1,6 +1,6 @@
 # @adaptlypost/sdk
 
-TypeScript client for the [AdaptlyPost](https://adaptlypost.com) API: posts, media, connected accounts, connect links, inbox, webhooks, analytics, AI, workspaces and team members. Every request and response type comes from the API's OpenAPI document, so the editor knows each field and the compiler catches a wrong one.
+TypeScript client for the [AdaptlyPost](https://adaptlypost.com) API: posts, posting queues, media, connected accounts, connect links, inbox, webhooks, analytics, AI, workspaces and team members. Every request and response type comes from the API's OpenAPI document, so the editor knows each field and the compiler catches a wrong one.
 
 It runs on Node 20.3+, Bun, Deno, edge runtimes and the browser, with no dependencies.
 
@@ -77,6 +77,82 @@ await adaptly.posts.create({
 });
 ```
 
+### Reddit
+
+```ts
+const { subreddits } = await adaptly.accounts.redditSubreddits('<reddit account id>');
+const saas = subreddits.find((subreddit) => subreddit.name === 'SaaS');
+
+await adaptly.posts.create({
+  text: 'We open-sourced our scheduler. Happy to answer questions.',
+  contentType: 'TEXT',
+  timezone: 'UTC',
+  platforms: ['REDDIT'],
+  redditConnectionIds: ['<reddit account id>'],
+  redditConfigs: [
+    {
+      connectionId: '<reddit account id>',
+      subreddit: 'SaaS',
+      title: 'We open-sourced our scheduler',
+      flairId: saas?.flairs[0]?.id,
+    },
+  ],
+});
+```
+
+`accounts.redditSubreddits` lists the subreddits an account can post to, with what each allows and its flairs. Each Reddit account needs a `redditConfigs` entry with `subreddit` (the name without `r/`) and `title` (up to 300 characters), and a subreddit with `isFlairRequired` also needs a `flairId`. `link` adds a public URL and `nsfw` marks the post NSFW. A post that is not a draft is refused with a `BadRequestError` whose `code` is `REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED` or `REDDIT_LINK_NOT_PUBLIC`.
+
+### Posting queues
+
+```ts
+const { postingQueues } = await adaptly.postingQueues.list();
+
+await adaptly.posts.create({
+  text: 'Tip of the week',
+  contentType: 'TEXT',
+  timezone: 'UTC',
+  accountIds,
+  queueId: postingQueues[0].id,
+  queuePosition: 'FIRST',
+});
+```
+
+Queues are set up in the AdaptlyPost app. With `queueId` the post takes the queue's next free time, so send no `scheduledAt`. `queuePosition: 'FIRST'` puts it at the top and moves the rest down; the default is `NEXT_FREE`. `posts.publish` and `posts.bulkSchedule` take the same two fields, and a bulk item can leave out `scheduledAt` when the batch has a `queueId`. `publishNow` with `queueId` is refused. The errors carry a `code`: `posting_queue_not_found` (`NotFoundError`), `posting_queue_has_no_slots` and `posting_queue_full` (`BadRequestError`), and `posting_queue_busy` (`ConflictError`, retry it).
+
+### Post it yourself
+
+```ts
+const planned = await adaptly.posts.create({
+  text: 'Our December issue is out',
+  contentType: 'TEXT',
+  timezone: 'UTC',
+  scheduledAt: '2026-12-10T09:00:00Z',
+  accountIds: ['<linkedin account id>', '<manual channel id>'],
+  publishManuallyAccountIds: ['<linkedin account id>'],
+});
+
+const post = await adaptly.posts.get(planned.postId);
+for (const entry of post.platforms.filter((platform) => platform.publishManually)) {
+  await adaptly.posts.markPosted(post.id, entry.id, { postUrl: 'https://example.substack.com/p/december' });
+}
+```
+
+Manual channels are places AdaptlyPost can't post to, such as Substack. They are created in the app and show up in `accounts.list()` with platform `MANUAL`. Target them with `manualChannelIds` or `accountIds`. `publishManuallyAccountIds` turns connected accounts of the post into ones you post to by hand. When the post is due you get a reminder and the `post.manual_due` webhook fires. Once it is live, `posts.markPosted` takes the platform entry `id` from the post's `platforms` (or `platformId` from `posts.results`) and an optional `postUrl`, the live post's link. An entry that is not waiting throws a `BadRequestError` with `code` `manual_post_not_awaiting`.
+
+### First comments with images
+
+```ts
+await adaptly.posts.create({
+  text: 'Launch day',
+  contentType: 'TEXT',
+  timezone: 'UTC',
+  accountIds,
+  firstComments: [{ platform: 'THREADS', text: 'Screenshots below', mediaUrls: ['https://cdn.example.com/shot.png'] }],
+});
+```
+
+`firstComments[].mediaUrls` takes public HTTPS images, such as `media.upload` URLs: up to 4 on TWITTER, THREADS, BLUESKY and MASTODON, 1 on FACEBOOK and LINKEDIN. INSTAGRAM and YOUTUBE comments refuse images. First comments and `threadReplies` work on THREADS (500 characters each). A Threads account connected before 28 November 2026 needs one reconnect.
+
 `validate` runs every check a create runs and returns the problems without creating anything. `labels.create` adds a label to the workspace and needs the `posts.draft` permission. Names are unique per workspace, so a taken name throws `ConflictError`; take that label from `labels.list` instead. A workspace holds up to 100 labels. `labels.list` returns their ids for `labelIds` on create and update, where an update with `labelIds` replaces the labels of the post and `[]` removes them. `posts.setLabels` replaces the labels of a post in any status, a published one included. Labels never reach a platform. `posts.list({ labelIds })` returns the posts carrying any of them. `threadsConfigs[].topicTag` sets the topic of a Threads post, sent to Threads as `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. It takes 1 to 50 characters with no periods or ampersands, one topic per post, and thread replies don't carry it. A post returns it as `threadsTopicTag` on its Threads platform. `listAll` pages through the results for you. So do `recurringPosts.listAll`, `analytics.postsAll` and the inbox `listAll` methods.
 
 ## Media
@@ -126,6 +202,17 @@ if (result?.status === 'connected') {
 ```
 
 The client sees the network's own consent screen, and the tokens stay with AdaptlyPost. `accountIds` are the same ids `accounts.list()` returns. A Facebook or LinkedIn page pick that connects several accounts returns several ids.
+
+## Move an account to another workspace
+
+```ts
+const preview = await adaptly.accounts.movePreview('<account id>', { workspaceId: '<target workspace id>' });
+console.log(preview.movingPostCount, preview.splittingPostCount);
+
+await adaptly.accounts.move('<account id>', { workspaceId: '<target workspace id>' });
+```
+
+The account takes its analytics, inbox, drafts and scheduled posts along. A post shared with accounts that stay is split in two. Recurring posts and RSS feeds keep running without it. Both calls need `accounts.manage` and a key created by an organization owner or admin. A full target workspace throws a `ConflictError` with `code` `workspace_connection_limit_reached`; the preview does not check that limit. Confirm the account and the target workspace with a person before you move it.
 
 ## Workspaces and team
 

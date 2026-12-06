@@ -81,4 +81,13 @@ export class Posts {
   ): Promise<ResponseBody<'retryFailedPlatforms'>> {
     return this.http.post(`/social-posts/${segment(id)}/retry`, body, options);
   }
+
+  markPosted(
+    id: string,
+    platformId: string,
+    body: RequestBody<'markPostPlatformPosted'> = {},
+    options?: RequestOptions,
+  ): Promise<ResponseBody<'markPostPlatformPosted'>> {
+    return this.http.post(`/social-posts/${segment(id)}/platforms/${segment(platformId)}/mark-posted`, body, options);
+  }
 }

@@ -172,6 +172,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/posting-queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the posting queues of the workspace
+         * @description Posting queues are created and edited in the app; a workspace holds at most 20. Oldest first. Pass a queue `id` as `queueId` to schedule a post at the next free time of the queue. Requires the `posts.read` permission.
+         */
+        get: operations["listPostingQueues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social-accounts/{id}/move-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview moving a social account to another workspace
+         * @description Checks that the key creator may move the account to the target workspace, without moving anything, and counts the pending posts the move would take along. The target workspace's connection limit is checked only by `POST /social-accounts/{id}/move`, which answers 409 `workspace_connection_limit_reached` when it is used up. The key's creator must also be an organization owner or admin (`org-owner` or `org-admin`) when the call is made; otherwise it answers 403 `permission_denied`. Requires the `accounts.manage` permission.
+         */
+        get: operations["previewSocialAccountMove"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social-accounts/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a social account to another workspace
+         * @description Moves the connected account, with its stored login, to another workspace of the same organization, the way the Connectors page does. Its draft and scheduled posts follow within a few seconds: posts for this account only move whole, and a post shared with other accounts is split so the part for this account moves. Moving an account to the workspace it is already in changes nothing. Call `GET /social-accounts/{id}/move-preview` first to see what moves. The key's creator must also be an organization owner or admin (`org-owner` or `org-admin`) when the call is made; otherwise it answers 403 `permission_denied`. Requires the `accounts.manage` permission.
+         */
+        post: operations["moveSocialAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/social-posts": {
         parameters: {
             query?: never;
@@ -187,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Create a post (immediate, scheduled, or draft)
-         * @description A draft (`saveAsDraft: true`) needs only `posts.draft`. A post with a future `scheduledAt` also needs `posts.schedule`, and a post that publishes now also needs `posts.publish`; without it the call answers 403 `permission_denied`. Requires the `posts.draft` permission.
+         * @description A draft (`saveAsDraft: true`) needs only `posts.draft`. A post with a future `scheduledAt` or a `queueId` also needs `posts.schedule`, and a post that publishes now also needs `posts.publish`; without it the call answers 403 `permission_denied`. Requires the `posts.draft` permission.
          */
         post: operations["createPost"];
         delete?: never;
@@ -207,7 +267,7 @@ export interface paths {
         put?: never;
         /**
          * Dry-run a post without creating it
-         * @description Takes the same body as `POST /social-posts` and runs every check the create call runs, plus the ones that usually fail only at publish time (TikTok creator limits, YouTube upload quota, expired tokens, Pinterest boards, X credits), without creating a post, uploading media or writing anything. Always answers 200 with a report: `valid` is false when any issue has severity `ERROR`. Issues tied to one account are listed under that account in `accounts`; the rest are in `issues`. `notChecked` lists what only the platform can decide at publish time, so `valid: true` is not a guarantee. The report also names the permissions creating the post would need, and a missing one shows up as a `PERMISSION_DENIED` issue. Requires the `posts.draft` permission.
+         * @description Takes the same body as `POST /social-posts` and runs every check the create call runs, plus the ones that usually fail only at publish time (TikTok creator limits, YouTube upload quota, expired tokens, Pinterest boards, X credits), without creating a post, uploading media or writing anything. Always answers 200 with a report: `valid` is false when any issue has severity `ERROR`. Issues tied to one account are listed under that account in `accounts`; the rest are in `issues`. `notChecked` lists what only the platform can decide at publish time, so `valid: true` is not a guarantee. The report also names the permissions creating the post would need, and a missing one shows up as a `PERMISSION_DENIED` issue. With `queueId` the report checks the post at the next free time of the queue and answers it as `scheduledAt`; a queue that does not exist or has no times shows up as a `POSTING_QUEUE_NOT_FOUND` or `POSTING_QUEUE_HAS_NO_SLOTS` issue. Requires the `posts.draft` permission.
          */
         post: operations["validatePost"];
         delete?: never;
@@ -227,7 +287,7 @@ export interface paths {
         put?: never;
         /**
          * Dry-run a bulk schedule without creating posts
-         * @description Takes the same body as `POST /social-posts/bulk` and answers with one validation report per item, in request order. Requires the `posts.draft` permission.
+         * @description Takes the same body as `POST /social-posts/bulk` and answers with one validation report per item, in request order. With `queueId` every report checks its post at the next free time of the queue; the real times are handed out in request order when the posts are created. An item without `scheduledAt` in a batch without `queueId` answers 400, as the bulk call does. Requires the `posts.draft` permission.
          */
         post: operations["validateBulkPosts"];
         delete?: never;
@@ -247,7 +307,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk schedule up to 100 posts
-         * @description Requires the `posts.schedule` permission.
+         * @description Every item needs `scheduledAt`, unless the batch names a posting queue in `queueId`: then each post takes the next free time of the queue, in request order, and `scheduledAt` is ignored. A batch without `queueId` that has an item without `scheduledAt` answers 400 and creates nothing. Each failed item is reported in `results` with its `errorMessage`. Requires the `posts.schedule` permission.
          */
         post: operations["bulkSchedulePosts"];
         delete?: never;
@@ -315,7 +375,7 @@ export interface paths {
         put?: never;
         /**
          * Publish or schedule a draft post
-         * @description Without `scheduledAt` the draft is scheduled for its planned date when it has one in the future, and published now otherwise; send `publishNow: true` to publish a dated draft now. Scheduling the draft for a future date also needs `posts.schedule`, and publishing it now also needs `posts.publish`, so a key that holds only `posts.draft` cannot publish; the call answers 403 `permission_denied`. Requires the `posts.draft` permission.
+         * @description Without `scheduledAt` the draft is scheduled for its planned date when it has one in the future, and published now otherwise; send `publishNow: true` to publish a dated draft now. With `queueId` it is scheduled for the next free time of that posting queue instead. Scheduling the draft for a future date also needs `posts.schedule`, and publishing it now also needs `posts.publish`, so a key that holds only `posts.draft` cannot publish; the call answers 403 `permission_denied`. Requires the `posts.draft` permission.
          */
         post: operations["publishDraft"];
         delete?: never;
@@ -358,6 +418,26 @@ export interface paths {
          */
         put: operations["setPostLabels"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social-posts/{id}/platforms/{platformId}/mark-posted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a manual platform entry of a post as posted
+         * @description For an entry a member publishes by hand (a manual channel, or an account in `publishManuallyAccountIds`) that is `AWAITING_MANUAL`: marks it `PUBLISHED`, keeps the optional `postUrl` as its `postUrl`, and settles the post status. A key that did not create the post also needs `posts.others`. Requires the `posts.publish` permission.
+         */
+        post: operations["markPostPlatformPosted"];
         delete?: never;
         options?: never;
         head?: never;
@@ -653,7 +733,7 @@ export interface paths {
         };
         /**
          * List connected social accounts
-         * @description Requires the `accounts.read` permission.
+         * @description Every account of the workspace, Reddit accounts and manual channels ("Post it myself", platform `MANUAL`) included. A manual channel posts nothing itself: pass its `id` in `manualChannelIds` or `accountIds` to plan a post a member publishes by hand. Requires the `accounts.read` permission.
          */
         get: operations["listSocialAccounts"];
         put?: never;
@@ -776,6 +856,26 @@ export interface paths {
          * @description Returns every category of the connected WordPress site, sorted by name. Use it to fill `wordpressConfigs[].categoryIds` with the `id` of each category the post should be filed under. Categories belong to one site, so list them for each site you post to. Requires the `posts.draft` permission.
          */
         get: operations["getWordPressCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social-accounts/{id}/reddit-subreddits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the subreddits a Reddit account can post to
+         * @description Returns the subreddits the Reddit account can post to, each with the media it allows, whether a post there needs a flair and the flairs a member may pick (moderator-only flairs left out). Pass the chosen `name` as `redditConfigs[].subreddit` and a flair `id` as `redditConfigs[].flairId`. `isFlairRequired` is null when Reddit did not answer for that subreddit. An empty list means Reddit could not be read for the account right now. Requires the `posts.draft` permission.
+         */
+        get: operations["getRedditSubreddits"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1852,7 +1952,7 @@ export interface components {
             statusCode?: number;
             message?: string | string[];
             error?: string;
-            /** @description Machine-readable reason. `permission_denied` (403) means the role is short of a permission, `subscription_required` (403) means the organization's plan is not active, `token_issuer_lost_access` (401) means the key is dead because its creator left the workspace, `oauth_account_not_found` (401) means the login behind an OAuth access token has no AdaptlyPost account, `insufficient_credits` (402) means the AI endpoints are out of credits for this user, `workspace_access_denied` (403) means the `X-Workspace-Id` header names a workspace the caller cannot act in, `post_validation_failed` (400) means the post was refused and `issues` lists why, `linkedin_organization_query_invalid` (400) means the LinkedIn lookup query is not a company page URL or vanity name, `linkedin_organization_lookup_unavailable` (400) means no LinkedIn account of the workspace could run the lookup, so connect or reconnect one, `inbox_item_not_found` (404) means the inbox item is unknown or belongs to another workspace, `inbox_action_unsupported` (400) means the platform or the comment does not allow that action, `inbox_reconnect_required` (403) means the account must be reconnected in AdaptlyPost for this channel or action, `inbox_reply_invalid` (400) means the reply text is empty or too long, `inbox_messaging_window_closed` (400) means the 24-hour messaging window passed, `inbox_rate_limited` (429) means the platform rate limited the inbox, `inbox_platform_error` (503) means the platform failed */
+            /** @description Machine-readable reason. `permission_denied` (403) means the role is short of a permission, `subscription_required` (403) means the organization's plan is not active, `token_issuer_lost_access` (401) means the key is dead because its creator left the workspace, `oauth_account_not_found` (401) means the login behind an OAuth access token has no AdaptlyPost account, `insufficient_credits` (402) means the AI endpoints are out of credits for this user, `workspace_access_denied` (403) means the `X-Workspace-Id` header names a workspace the caller cannot act in, `post_validation_failed` (400) means the post was refused and `issues` lists why, `posting_queue_not_found` (404) means `queueId` names no posting queue of the workspace, `posting_queue_has_no_slots` (400) means the posting queue has no weekly time yet, `posting_queue_full` (400) means the posting queue has no free time in the next 12 months, `posting_queue_busy` (409) means another change to the workspace's posting queues was still saving, so retry in a few seconds, `manual_post_not_found` (404) means the post has no platform entry with that id, `manual_post_not_awaiting` (400) means the platform entry is not waiting to be posted by hand, `manual_post_url_refused` (400) means `postUrl` is not a public web address, `workspace_connection_limit_reached` (409) means the target workspace already holds as many social accounts as its connection limit allows, `linkedin_organization_query_invalid` (400) means the LinkedIn lookup query is not a company page URL or vanity name, `linkedin_organization_lookup_unavailable` (400) means no LinkedIn account of the workspace could run the lookup, so connect or reconnect one, `inbox_item_not_found` (404) means the inbox item is unknown or belongs to another workspace, `inbox_action_unsupported` (400) means the platform or the comment does not allow that action, `inbox_reconnect_required` (403) means the account must be reconnected in AdaptlyPost for this channel or action, `inbox_reply_invalid` (400) means the reply text is empty or too long, `inbox_messaging_window_closed` (400) means the 24-hour messaging window passed, `inbox_rate_limited` (429) means the platform rate limited the inbox, `inbox_platform_error` (503) means the platform failed */
             code?: string;
             /** @description Set with `code: post_validation_failed` */
             issues?: components["schemas"]["PostIssue"][];
@@ -2190,7 +2290,7 @@ export interface components {
             postType?: "FEED" | "REEL" | "STORY";
             /** @description Also publish the same media as a story on this account, next to the `FEED` or `REEL` post. The story shows as its own entry in `platforms` with `postType: STORY`, so it succeeds, fails and retries on its own. It skips the caption, video title and text background, needs `IMAGE`, `VIDEO` or `CAROUSEL`, and a video must fit the story length limit (60 seconds). Ignored when `postType` is `STORY`. */
             shareToStory?: boolean;
-            /** @description Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every `contentType: VIDEO` post, whatever its `postType`: Facebook publishes every video as a reel, and a video story carries the label too. Photos, carousels and text posts are rejected with a 400. Omit it or send `false` for no label. */
+            /** @description Disclose that the post was made or edited with AI. Facebook shows its "AI info" label on the post. Works on every `contentType: VIDEO` post, whatever its `postType`, and on `IMAGE` and `CAROUSEL` posts that are not stories. A photo or carousel gets the label from an edit sent right after it publishes, retried on its own if Facebook is busy. Text posts and photo stories are rejected with a 400. Omit it or send `false` for no label. */
             aiGenerated?: boolean;
             videoTitle?: string;
             /**
@@ -2329,6 +2429,111 @@ export interface components {
              */
             status?: "PUBLISH" | "DRAFT" | "PENDING";
         };
+        RedditPostConfig: {
+            /** @description The Reddit account `id` from /social-accounts */
+            connectionId: string;
+            /** @description Subreddit name without `r/`, from `GET /social-accounts/{id}/reddit-subreddits`. Needed unless the post is a draft */
+            subreddit?: string;
+            /** @description Post title. Needed unless the post is a draft */
+            title?: string;
+            /** @description A flair `id` of the subreddit from `GET /social-accounts/{id}/reddit-subreddits`. Send one where the subreddit answers `isFlairRequired: true`, or Reddit refuses the post */
+            flairId?: string;
+            /**
+             * Format: uri
+             * @description A public http or https link sent with the post. A link to a private or internal address is refused with a 400 `REDDIT_LINK_NOT_PUBLIC`
+             */
+            link?: string;
+            /**
+             * @description Marks the post NSFW
+             * @default false
+             */
+            nsfw?: boolean;
+        };
+        RedditSubreddit: {
+            /** @description Pass as `redditConfigs[].subreddit` */
+            name: string;
+            /** @description Null when Reddit does not say */
+            allowImages: boolean | null;
+            /** @description Null when Reddit does not say */
+            allowVideos: boolean | null;
+            /** @description Whether a `CAROUSEL` post is allowed. Null when Reddit does not say */
+            allowGalleries: boolean | null;
+            /** @description True when a post in this subreddit needs `redditConfigs[].flairId`. Null when Reddit did not answer for this subreddit */
+            isFlairRequired: boolean | null;
+            flairs: {
+                /** @description Pass as `redditConfigs[].flairId` */
+                id: string;
+                text: string;
+            }[];
+        };
+        MarkPostPlatformPostedRequest: {
+            /**
+             * Format: uri
+             * @description The public http or https link of the live post, shown as the entry `postUrl`. Leave it out when there is none
+             */
+            postUrl?: string;
+        };
+        /**
+         * @description Where the post goes in the posting queue named by `queueId`. `NEXT_FREE` (the default) takes the first time no other post of the same accounts holds. `FIRST` takes the first time of the queue and moves the posts already queued one time later each. Ignored without `queueId`
+         * @default NEXT_FREE
+         * @enum {string}
+         */
+        PostingQueuePosition: "NEXT_FREE" | "FIRST";
+        PostingQueue: {
+            /** @description Pass as `queueId` when you create, publish or bulk schedule a post */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            name: string;
+            /** @description IANA time zone the weekly times are read in */
+            timezone: string;
+            /**
+             * @description `PAUSED` holds every queued post until the queue is resumed in the app, which then moves them to its next free times
+             * @enum {string}
+             */
+            status: "ACTIVE" | "PAUSED";
+            /** @description The weekly posting times, sorted by weekday and time */
+            slots: {
+                /** @enum {string} */
+                weekday: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+                /** @description Minutes after midnight in the queue time zone, so 540 is 09:00 */
+                minuteOfDay: number;
+            }[];
+            /** @description Scheduled posts waiting in the queue */
+            queuedPostCount: number;
+            /** @description The next times of the queue, earliest first, whether or not a post holds them, up to `upcomingSlotsLimit` */
+            upcomingSlots: string[];
+        };
+        MoveSocialAccountRequest: {
+            /** @description The workspace to move the account to, an `id` from `GET /workspaces` in the same organization */
+            workspaceId: string;
+        };
+        SocialAccountMovePreview: {
+            /** @description The account `id`. It stays the same in the target workspace */
+            id: string;
+            platform: components["schemas"]["PlatformType"];
+            displayName: string;
+            /** @description The Facebook page id, for FACEBOOK accounts */
+            pageId?: string;
+            /** @description The target workspace */
+            workspaceId: string;
+            /** @description Draft and scheduled posts that go to this account only. They move to the target workspace whole, leaving their labels, posting queue and recurring series behind */
+            movingPostCount: number;
+            /** @description Draft and scheduled posts that also go to other accounts. The part for this account becomes its own post in the target workspace; the rest stays */
+            splittingPostCount: number;
+        };
+        SocialAccountMoveResult: {
+            /** @description The account `id`. It stays the same in the target workspace */
+            id: string;
+            platform: components["schemas"]["PlatformType"];
+            displayName: string;
+            /** @description The Facebook page id, for FACEBOOK accounts */
+            pageId?: string;
+            /** @description The target workspace */
+            workspaceId: string;
+            /** @enum {boolean} */
+            moved: true;
+        };
         CreateSocialPostRequest: {
             /** @description Platforms to post to. Each one also needs its connection ids. Optional when `accountIds` is given */
             platforms?: components["schemas"]["PlatformType"][];
@@ -2353,18 +2558,21 @@ export interface components {
             platformThumbnails?: components["schemas"]["PlatformThumbnail"][];
             /** @description Different media for one platform, one entry per platform, for when the post media does not fit it (a video too long for TikTok, a carousel with more images than one platform takes). A platform without an entry uses `mediaUrls`. The entry must match the post `contentType`: one video for `VIDEO`, one image for `IMAGE`, one document for `DOCUMENT`, two or more items for `CAROUSEL`; `TEXT` posts take none. Each entry is checked against its own platform's limits only, and `mediaUrls` is no longer checked against that platform. An entry for a platform the post does not go to, an empty `mediaUrls`, a data URI, a second entry for one platform and media of another type are rejected with a 400. An overridden platform does not use the post-level `thumbnailUrl` or `thumbnailTimestampMs`; give it its own through `platformThumbnails`. On an update, sending the array replaces every override and omitting it keeps the stored ones */
             platformMedia?: components["schemas"]["PlatformMedia"][];
-            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried, and a lifetime-deal account pays for it like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
+            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
             firstComments?: components["schemas"]["PlatformFirstComment"][];
-            /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried, and a lifetime-deal account pays for each reply like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
+            /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
             threadReplies?: components["schemas"]["PlatformThreadReplies"][];
             /**
              * Format: date-time
-             * @description ISO 8601 date-time. A future date schedules the post; omit it to publish immediately. With `saveAsDraft: true` it is the draft's planned date: the post stays a draft, and `POST /social-posts/{id}/publish` without `scheduledAt` schedules it for that date
+             * @description ISO 8601 date-time. A future date schedules the post; omit it to publish immediately. With `saveAsDraft: true` it is the draft's planned date: the post stays a draft, and `POST /social-posts/{id}/publish` without `scheduledAt` schedules it for that date. Ignored when `queueId` schedules the post
              */
             scheduledAt?: string;
             /** @example UTC */
             timezone: string;
             saveAsDraft?: boolean;
+            /** @description A posting queue `id` from `GET /posting-queues`. The post is scheduled for the next free time of the queue for the accounts it goes to, instead of `scheduledAt`, and carries `queueId` from then on. Ignored on a draft (`saveAsDraft: true`) and with `recurrence`. Scheduling needs `posts.schedule`. With `queueId`: `posting_queue_not_found` (404), `posting_queue_has_no_slots` (400), `posting_queue_full` (400) or `posting_queue_busy` (409) */
+            queueId?: string;
+            queuePosition?: components["schemas"]["PostingQueuePosition"];
             recurrence?: components["schemas"]["Recurrence"];
             /** @description Label `id`s from GET /labels to put on the post, for example one label per brand. An id that is not a label of the workspace returns 400. On an update, sending the array replaces every label of the post, `[]` removes them all, and omitting it keeps the stored ones */
             labelIds?: string[];
@@ -2384,10 +2592,16 @@ export interface components {
             wordpressConnectionIds?: string[];
             /** @description Telegram channels and groups to post to, by the account `id` from /social-accounts. A post takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media */
             telegramConnectionIds?: string[];
+            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `subreddit` and a `title`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
+            redditConnectionIds?: string[];
+            /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
+            manualChannelIds?: string[];
+            /** @description Accounts of this post that a member posts to by hand instead of AdaptlyPost calling the platform, by the same account `id` used in the `*ConnectionIds` lists (for Facebook, the account `id` in `pageIds`). Their platform entries behave like a manual channel: `publishManually: true`, `AWAITING_MANUAL` at the post time, the `post.manual_due` webhook, then `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. An id the post does not go to is ignored. On an update the list is read only when `platforms` is sent, and replaces the stored flags */
+            publishManuallyAccountIds?: string[];
             linkedinConnectionIds?: string[];
             pinterestConnectionIds?: string[];
             youtubeConnectionIds?: string[];
-            /** @description Keep links in the X text clickable. X charges over 10 times more for a post with a link, so by default we break every link in X text (`example.com` becomes `example. com`). Only AppSumo lifetime deals can turn this on, and a kept link costs 20 credits instead of 2. `true` on any other plan returns a 400; it is ignored when the X text has no link */
+            /** @description Keep links in the X text clickable. X charges over 10 times more for a post with a link, so by default we break every link in X text (`example.com` becomes `example. com`). Any plan can turn this on, and each X post that keeps a link costs 20 credits. X posts without a kept link are free, except on AppSumo lifetime deals, where they cost 2 credits. It is ignored when the X text has no link */
             twitterKeepLinks?: boolean;
             pinterestConfigs?: components["schemas"]["PinterestPostConfig"][];
             tiktokConfigs?: components["schemas"]["TikTokPostConfig"][];
@@ -2401,6 +2615,8 @@ export interface components {
             tumblrConfigs?: components["schemas"]["TumblrPostConfig"][];
             /** @description WordPress per-site options: a title, an excerpt, category ids from `GET /social-accounts/{id}/wordpress-categories`, tag names and the `status` the post gets on the site (`PUBLISH`, `DRAFT` or `PENDING`). `connectionId` must match an entry in `wordpressConnectionIds` */
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
+            /** @description Reddit per-account options: the subreddit, a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with `subreddit` and `title` */
+            redditConfigs?: components["schemas"]["RedditPostConfig"][];
             linkedinConfigs?: components["schemas"]["LinkedInPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
@@ -2504,7 +2720,7 @@ export interface components {
              */
             includeImage?: boolean;
             /**
-             * @description Keep links in X posts clickable. Lifetime-deal plans only; each X post with a link then costs more credits. Without it, links on X go out as plain text
+             * @description Keep links in X posts clickable. Each X post that keeps a link costs 20 credits. Without it, links on X go out as plain text
              * @default false
              */
             twitterKeepLinks?: boolean;
@@ -2645,9 +2861,9 @@ export interface components {
             platformThumbnails?: components["schemas"]["PlatformThumbnail"][];
             /** @description Different media for one platform, one entry per platform, for when the post media does not fit it (a video too long for TikTok, a carousel with more images than one platform takes). A platform without an entry uses `mediaUrls`. The entry must match the post `contentType`: one video for `VIDEO`, one image for `IMAGE`, one document for `DOCUMENT`, two or more items for `CAROUSEL`; `TEXT` posts take none. Each entry is checked against its own platform's limits only, and `mediaUrls` is no longer checked against that platform. An entry for a platform the post does not go to, an empty `mediaUrls`, a data URI, a second entry for one platform and media of another type are rejected with a 400. An overridden platform does not use the post-level `thumbnailUrl` or `thumbnailTimestampMs`; give it its own through `platformThumbnails`. On an update, sending the array replaces every override and omitting it keeps the stored ones */
             platformMedia?: components["schemas"]["PlatformMedia"][];
-            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried, and a lifetime-deal account pays for it like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
+            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
             firstComments?: components["schemas"]["PlatformFirstComment"][];
-            /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried, and a lifetime-deal account pays for each reply like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
+            /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
             threadReplies?: components["schemas"]["PlatformThreadReplies"][];
             /**
              * Format: date-time
@@ -2673,10 +2889,16 @@ export interface components {
             wordpressConnectionIds?: string[];
             /** @description Telegram channels and groups to post to, by the account `id` from /social-accounts. A post takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media */
             telegramConnectionIds?: string[];
+            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `subreddit` and a `title`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
+            redditConnectionIds?: string[];
+            /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
+            manualChannelIds?: string[];
+            /** @description Accounts of this post that a member posts to by hand instead of AdaptlyPost calling the platform, by the same account `id` used in the `*ConnectionIds` lists (for Facebook, the account `id` in `pageIds`). Their platform entries behave like a manual channel: `publishManually: true`, `AWAITING_MANUAL` at the post time, the `post.manual_due` webhook, then `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. An id the post does not go to is ignored. On an update the list is read only when `platforms` is sent, and replaces the stored flags */
+            publishManuallyAccountIds?: string[];
             linkedinConnectionIds?: string[];
             pinterestConnectionIds?: string[];
             youtubeConnectionIds?: string[];
-            /** @description Keep links in the X text clickable. X charges over 10 times more for a post with a link, so by default we break every link in X text (`example.com` becomes `example. com`). Only AppSumo lifetime deals can turn this on, and a kept link costs 20 credits instead of 2. `true` on any other plan returns a 400; it is ignored when the X text has no link */
+            /** @description Keep links in the X text clickable. X charges over 10 times more for a post with a link, so by default we break every link in X text (`example.com` becomes `example. com`). Any plan can turn this on, and each X post that keeps a link costs 20 credits. X posts without a kept link are free, except on AppSumo lifetime deals, where they cost 2 credits. It is ignored when the X text has no link */
             twitterKeepLinks?: boolean;
             pinterestConfigs?: components["schemas"]["PinterestPostConfig"][];
             tiktokConfigs?: components["schemas"]["TikTokPostConfig"][];
@@ -2690,6 +2912,8 @@ export interface components {
             tumblrConfigs?: components["schemas"]["TumblrPostConfig"][];
             /** @description WordPress per-site options: a title, an excerpt, category ids from `GET /social-accounts/{id}/wordpress-categories`, tag names and the `status` the post gets on the site (`PUBLISH`, `DRAFT` or `PENDING`). `connectionId` must match an entry in `wordpressConnectionIds` */
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
+            /** @description Reddit per-account options: the subreddit, a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with `subreddit` and `title` */
+            redditConfigs?: components["schemas"]["RedditPostConfig"][];
             linkedinConfigs?: components["schemas"]["LinkedInPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
@@ -2718,12 +2942,15 @@ export interface components {
             platformThumbnails?: components["schemas"]["PlatformThumbnail"][];
             /** @description Different media for one platform, one entry per platform, for when the post media does not fit it (a video too long for TikTok, a carousel with more images than one platform takes). A platform without an entry uses `mediaUrls`. The entry must match the post `contentType`: one video for `VIDEO`, one image for `IMAGE`, one document for `DOCUMENT`, two or more items for `CAROUSEL`; `TEXT` posts take none. Each entry is checked against its own platform's limits only, and `mediaUrls` is no longer checked against that platform. An entry for a platform the post does not go to, an empty `mediaUrls`, a data URI, a second entry for one platform and media of another type are rejected with a 400. An overridden platform does not use the post-level `thumbnailUrl` or `thumbnailTimestampMs`; give it its own through `platformThumbnails`. On an update, sending the array replaces every override and omitting it keeps the stored ones */
             platformMedia?: components["schemas"]["PlatformMedia"][];
-            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried, and a lifetime-deal account pays for it like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
+            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
             firstComments?: components["schemas"]["PlatformFirstComment"][];
-            /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried, and a lifetime-deal account pays for each reply like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
+            /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
             threadReplies?: components["schemas"]["PlatformThreadReplies"][];
-            /** Format: date-time */
-            scheduledAt: string;
+            /**
+             * Format: date-time
+             * @description When the post goes out. Required unless the batch has `queueId`, which hands out the time and ignores this field
+             */
+            scheduledAt?: string;
             pinterestConfigs?: components["schemas"]["PinterestPostConfig"][];
             tiktokConfigs?: components["schemas"]["TikTokPostConfig"][];
             instagramConfigs?: components["schemas"]["InstagramPostConfig"][];
@@ -2736,6 +2963,8 @@ export interface components {
             tumblrConfigs?: components["schemas"]["TumblrPostConfig"][];
             /** @description WordPress per-site options: a title, an excerpt, category ids from `GET /social-accounts/{id}/wordpress-categories`, tag names and the `status` the post gets on the site (`PUBLISH`, `DRAFT` or `PENDING`). `connectionId` must match an entry in `wordpressConnectionIds` */
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
+            /** @description Reddit per-account options: the subreddit, a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with `subreddit` and `title` */
+            redditConfigs?: components["schemas"]["RedditPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
         };
@@ -2745,6 +2974,9 @@ export interface components {
             /** @example UTC */
             timezone: string;
             posts: components["schemas"]["BulkPostItem"][];
+            /** @description A posting queue `id` from `GET /posting-queues`. Each post takes the next free time of the queue for its accounts, in request order, and `posts[].scheduledAt` may be left out. With `queueId`: `posting_queue_not_found` (404), `posting_queue_has_no_slots` (400), `posting_queue_full` (400) or `posting_queue_busy` (409) */
+            queueId?: string;
+            queuePosition?: components["schemas"]["PostingQueuePosition"];
             /** @description Facebook pages to post to. Accepts either the account `id` or the `pageId` returned by /social-accounts */
             pageIds?: string[];
             tiktokConnectionIds?: string[];
@@ -2761,6 +2993,12 @@ export interface components {
             wordpressConnectionIds?: string[];
             /** @description Telegram channels and groups to post to, by the account `id` from /social-accounts. A post takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media */
             telegramConnectionIds?: string[];
+            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `subreddit` and a `title`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
+            redditConnectionIds?: string[];
+            /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
+            manualChannelIds?: string[];
+            /** @description Accounts of this post that a member posts to by hand instead of AdaptlyPost calling the platform, by the same account `id` used in the `*ConnectionIds` lists (for Facebook, the account `id` in `pageIds`). Their platform entries behave like a manual channel: `publishManually: true`, `AWAITING_MANUAL` at the post time, the `post.manual_due` webhook, then `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. An id the post does not go to is ignored. On an update the list is read only when `platforms` is sent, and replaces the stored flags */
+            publishManuallyAccountIds?: string[];
             linkedinConnectionIds?: string[];
             pinterestConnectionIds?: string[];
             youtubeConnectionIds?: string[];
@@ -2776,6 +3014,8 @@ export interface components {
             tumblrConfigs?: components["schemas"]["TumblrPostConfig"][];
             /** @description WordPress per-site options: a title, an excerpt, category ids from `GET /social-accounts/{id}/wordpress-categories`, tag names and the `status` the post gets on the site (`PUBLISH`, `DRAFT` or `PENDING`). `connectionId` must match an entry in `wordpressConnectionIds` */
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
+            /** @description Reddit per-account options: the subreddit, a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with `subreddit` and `title` */
+            redditConfigs?: components["schemas"]["RedditPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
         };
@@ -2787,8 +3027,11 @@ export interface components {
             scheduledAt?: string;
             /** @example UTC */
             timezone: string;
-            /** @description Publish now even when the draft has a planned date. Sending it with `scheduledAt` returns 400 */
+            /** @description Publish now even when the draft has a planned date. Sending it with `scheduledAt` or `queueId` returns 400 */
             publishNow?: boolean;
+            /** @description A posting queue `id` from `GET /posting-queues`. The draft is scheduled for the next free time of the queue for its accounts, instead of `scheduledAt` or its planned date. With `queueId`: `posting_queue_not_found` (404), `posting_queue_has_no_slots` (400), `posting_queue_full` (400) or `posting_queue_busy` (409) */
+            queueId?: string;
+            queuePosition?: components["schemas"]["PostingQueuePosition"];
         };
         CreateLabelRequest: {
             /** @description Trimmed before it is saved */
@@ -2831,6 +3074,7 @@ export interface components {
             recurringPostId?: string;
         };
         PostPlatform: {
+            /** @description The platform entry id: `platformId` on /results, and the `platformId` of `POST /social-posts/{id}/platforms/{platformId}/mark-posted` */
             id: string;
             /** Format: date-time */
             createdAt: string;
@@ -2978,7 +3222,7 @@ export interface components {
             linkedinDocumentTitle?: string;
             /** @description The LinkedIn post URN this account reshares, when the post is a reshare */
             linkedinReshareOf?: string;
-            /** @description Whether links in this X post stay clickable. Only honored for AppSumo lifetime deals */
+            /** @description Whether links in this X post stay clickable. A post that keeps a link costs 20 credits */
             twitterKeepLinks: boolean;
             /** @description The id of the X post this account quotes, when the post is a quote */
             twitterQuoteOf?: string;
@@ -3006,6 +3250,13 @@ export interface components {
             wordpressTags: string[];
             /** @enum {string} */
             wordpressStatus: "PUBLISH" | "DRAFT" | "PENDING";
+            redditSubreddit?: string;
+            redditTitle?: string;
+            redditFlairId?: string;
+            redditLink?: string;
+            redditNsfw?: boolean;
+            /** @description True for a manual channel and for an account in `publishManuallyAccountIds`: AdaptlyPost calls no platform, the entry turns `AWAITING_MANUAL` at the post time, and `POST /social-posts/{id}/platforms/{platformId}/mark-posted` marks it published */
+            publishManually?: boolean;
         };
         Post: {
             id: string;
@@ -3038,6 +3289,8 @@ export interface components {
              * @description The slot of the series this post fills. Stays the same when the post is rescheduled
              */
             occurrenceAt?: string;
+            /** @description The posting queue the post was scheduled through, from `GET /posting-queues` */
+            queueId?: string;
         };
         SocialAccount: {
             /** @description The connection id to pass in the platform's `*ConnectionIds` array. For FACEBOOK this identifies the connected page and is not the Facebook page id — see `pageId` */
@@ -3053,6 +3306,8 @@ export interface components {
             pageId?: string;
             /** @description INSTAGRAM only. True when the account was connected through Facebook, which Meta requires for adding Instagram audio to Reels */
             supportsInstagramAudio?: boolean;
+            /** @description MANUAL only. The page a member opens to post by hand, when the channel has one */
+            postingUrl?: string;
         };
         /**
          * @description `unauthorized` means the platform rejected the stored token: posts to this account are refused with a 400 until it is reconnected in the dashboard
@@ -4069,6 +4324,228 @@ export interface operations {
             };
         };
     };
+    listPostingQueues: {
+        parameters: {
+            query?: {
+                /** @description How many upcoming times to list per queue */
+                upcomingSlotsLimit?: number;
+            };
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Posting queues of the workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        postingQueues: components["schemas"]["PostingQueue"][];
+                    };
+                };
+            };
+            /** @description Unknown query parameter or invalid value */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `posts.read` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    previewSocialAccountMove: {
+        parameters: {
+            query: {
+                /** @description The workspace to move the account to, an `id` from `GET /workspaces` in the same organization */
+                workspaceId: string;
+            };
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path: {
+                /** @description The account `id` from /social-accounts, or the Facebook `pageId` */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the move would take along */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialAccountMovePreview"];
+                };
+            };
+            /** @description `workspaceId` is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `accounts.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description Account not found in this workspace, or the target workspace is not in the organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    moveSocialAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path: {
+                /** @description The account `id` from /social-accounts, or the Facebook `pageId` */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveSocialAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialAccountMoveResult"];
+                };
+            };
+            /** @description `workspaceId` is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `accounts.manage` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description Account not found in this workspace, or the target workspace is not in the organization */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `workspace_connection_limit_reached` when the target workspace has used its connection limit */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listPosts: {
         parameters: {
             query?: {
@@ -4169,7 +4646,7 @@ export interface operations {
                     "application/json": components["schemas"]["CreatePostResponse"];
                 };
             };
-            /** @description Validation error. When the post itself is invalid, `code` is `post_validation_failed` and `issues` lists every problem found */
+            /** @description Validation error. When the post itself is invalid, `code` is `post_validation_failed` and `issues` lists every problem found. With `queueId`: `posting_queue_not_found` (404), `posting_queue_has_no_slots` (400), `posting_queue_full` (400) or `posting_queue_busy` (409) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4194,6 +4671,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description `code: posting_queue_not_found` when `queueId` names no posting queue of the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `code: posting_queue_busy` when another change to the posting queues was saving; retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Rate limit exceeded */
@@ -4369,7 +4864,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation error */
+            /** @description Validation error, or an item without `scheduledAt` in a batch without `queueId`. With `queueId`: `posting_queue_not_found` (404), `posting_queue_has_no_slots` (400), `posting_queue_full` (400) or `posting_queue_busy` (409) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4394,6 +4889,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description `code: posting_queue_not_found` when `queueId` names no posting queue of the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Rate limit exceeded */
@@ -4660,6 +5164,7 @@ export interface operations {
                         postId: string;
                         status: components["schemas"]["PostStatus"];
                         results: {
+                            /** @description Pass to `POST /social-posts/{id}/platforms/{platformId}/mark-posted` once you posted a manual entry yourself */
                             platformId: string;
                             platform: components["schemas"]["PlatformType"];
                             accountName?: string;
@@ -4668,6 +5173,8 @@ export interface operations {
                             errorMessage?: string;
                             /** @description TikTok delivered the content to the inbox as a draft because the daily active-user cap was hit */
                             tiktokDraftFallback?: boolean;
+                            /** @description True for a manual channel and for an account in `publishManuallyAccountIds`: a member posts it by hand */
+                            publishManually: boolean;
                             /** Format: date-time */
                             publishedAt?: string;
                         }[];
@@ -4746,7 +5253,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Post is not a draft, or both `scheduledAt` and `publishNow` were sent */
+            /** @description Post is not a draft, or `publishNow` was sent with `scheduledAt` or `queueId`. With `queueId`: `posting_queue_not_found` (404), `posting_queue_has_no_slots` (400), `posting_queue_full` (400) or `posting_queue_busy` (409) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4773,8 +5280,17 @@ export interface operations {
                     "application/json": components["schemas"]["PermissionDeniedError"];
                 };
             };
-            /** @description Post not found */
+            /** @description Post not found, or `code: posting_queue_not_found` when `queueId` names no posting queue of the workspace */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The video is already scheduled on YouTube, or `code: posting_queue_busy` when another change to the posting queues was saving; retry */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4929,6 +5445,83 @@ export interface operations {
                 };
             };
             /** @description Post not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    markPostPlatformPosted: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path: {
+                /** @description Post ID */
+                id: string;
+                /** @description The platform entry `id` from `platforms` of the post, or `platformId` from /results */
+                platformId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarkPostPlatformPostedRequest"];
+            };
+        };
+        responses: {
+            /** @description The post with the entry published */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Post"];
+                };
+            };
+            /** @description `manual_post_not_awaiting` when the entry is not waiting to be posted by hand, `manual_post_url_refused` when `postUrl` is not a public web address */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `posts.publish` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description Post not found, or `manual_post_not_found` when the post has no entry with that id */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6607,6 +7200,70 @@ export interface operations {
             };
             /** @description The site could not be reached, or refused the request for another reason; the message says which */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getRedditSubreddits: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path: {
+                /** @description The Reddit account `id` from /social-accounts */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Subreddits of the account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        subreddits: components["schemas"]["RedditSubreddit"][];
+                    };
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `posts.draft` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description Account not found, or not a Reddit account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

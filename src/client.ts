@@ -8,6 +8,7 @@ import { Invitations } from './resources/invitations.js';
 import { Labels } from './resources/labels.js';
 import { Media } from './resources/media.js';
 import { Members } from './resources/members.js';
+import { PostingQueues } from './resources/posting-queues.js';
 import { Posts } from './resources/posts.js';
 import { RecurringPosts } from './resources/recurring-posts.js';
 import { RssFeeds } from './resources/rss-feeds.js';
@@ -18,6 +19,7 @@ import type { ResponseBody } from './types.js';
 export class AdaptlyPost {
   readonly posts: Posts;
   readonly labels: Labels;
+  readonly postingQueues: PostingQueues;
   readonly recurringPosts: RecurringPosts;
   readonly rssFeeds: RssFeeds;
   readonly accounts: Accounts;
@@ -37,6 +39,7 @@ export class AdaptlyPost {
     this.http = new HttpClient(resolveClientOptions(options));
     this.posts = new Posts(this.http);
     this.labels = new Labels(this.http);
+    this.postingQueues = new PostingQueues(this.http);
     this.recurringPosts = new RecurringPosts(this.http);
     this.rssFeeds = new RssFeeds(this.http);
     this.accounts = new Accounts(this.http);

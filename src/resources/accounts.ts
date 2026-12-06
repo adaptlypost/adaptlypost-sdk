@@ -1,5 +1,5 @@
 import type { HttpClient, RequestOptions } from '../http.js';
-import type { QueryParams, ResponseBody } from '../types.js';
+import type { QueryParams, RequestBody, ResponseBody } from '../types.js';
 import { segment } from './path.js';
 
 export class Accounts {
@@ -31,6 +31,26 @@ export class Accounts {
 
   youtubePlaylists(id: string, options?: RequestOptions): Promise<ResponseBody<'getYouTubePlaylists'>> {
     return this.http.get(`/social-accounts/${segment(id)}/youtube-playlists`, undefined, options);
+  }
+
+  redditSubreddits(id: string, options?: RequestOptions): Promise<ResponseBody<'getRedditSubreddits'>> {
+    return this.http.get(`/social-accounts/${segment(id)}/reddit-subreddits`, undefined, options);
+  }
+
+  movePreview(
+    id: string,
+    query: QueryParams<'previewSocialAccountMove'>,
+    options?: RequestOptions,
+  ): Promise<ResponseBody<'previewSocialAccountMove'>> {
+    return this.http.get(`/social-accounts/${segment(id)}/move-preview`, query, options);
+  }
+
+  move(
+    id: string,
+    body: RequestBody<'moveSocialAccount'>,
+    options?: RequestOptions,
+  ): Promise<ResponseBody<'moveSocialAccount'>> {
+    return this.http.post(`/social-accounts/${segment(id)}/move`, body, options);
   }
 
   wordpressCategories(id: string, options?: RequestOptions): Promise<ResponseBody<'getWordPressCategories'>> {

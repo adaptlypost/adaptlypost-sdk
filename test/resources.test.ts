@@ -1,4 +1,4 @@
-import { AdaptlyPost } from '../src/index.js';
+import { AdaptlyPost, ConflictError } from '../src/index.js';
 import { fakeFetch, json, noSleep } from './fake-fetch.js';
 
 const client = (fetch: typeof globalThis.fetch) => new AdaptlyPost({ apiKey: 'adaptly_test', fetch, sleep: noSleep });
@@ -178,6 +178,103 @@ describe('labels', () => {
     await client(fetch).posts.list({ labelIds: ['label-acme', 'label-globex'] });
 
     expect(calls[0]?.url.searchParams.getAll('labelIds')).toEqual(['label-acme', 'label-globex']);
+  });
+});
+
+describe('postingQueues', () => {
+  it('lists the queues with their upcoming times', async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      json(200, {
+        postingQueues: [
+          {
+            id: 'q1',
+            createdAt: '2026-12-01T09:00:00Z',
+            name: 'Weekdays',
+            timezone: 'Europe/Warsaw',
+            status: 'ACTIVE',
+            slots: [{ weekday: 'MONDAY', minuteOfDay: 540 }],
+            queuedPostCount: 2,
+            upcomingSlots: ['2026-12-07T08:00:00Z'],
+          },
+        ],
+      }),
+    );
+
+    const { postingQueues } = await client(fetch).postingQueues.list({ upcomingSlotsLimit: 3 });
+
+    expect(postingQueues.map((queue) => queue.upcomingSlots)).toEqual([['2026-12-07T08:00:00Z']]);
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/posting-queues');
+    expect(calls[0]?.url.searchParams.get('upcomingSlotsLimit')).toBe('3');
+  });
+});
+
+describe('manual channels', () => {
+  it('marks a platform entry posted with the live link', async () => {
+    const { fetch, calls } = fakeFetch(() => json(200, { id: 'post-1', status: 'COMPLETED' }));
+
+    await client(fetch).posts.markPosted('post-1', 'pp/1', { postUrl: 'https://example.substack.com/p/launch' });
+
+    expect(calls[0]?.method).toBe('POST');
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-posts/post-1/platforms/pp%2F1/mark-posted');
+    expect(calls[0]?.body).toEqual({ postUrl: 'https://example.substack.com/p/launch' });
+  });
+});
+
+describe('accounts', () => {
+  it('lists the subreddits of a Reddit account', async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      json(200, {
+        subreddits: [
+          {
+            name: 'SaaS',
+            allowImages: true,
+            allowVideos: false,
+            allowGalleries: true,
+            isFlairRequired: true,
+            flairs: [{ id: 'f1', text: 'Launch' }],
+          },
+        ],
+      }),
+    );
+
+    const { subreddits } = await client(fetch).accounts.redditSubreddits('acc-1');
+
+    expect(subreddits.map((subreddit) => subreddit.flairs[0]?.id)).toEqual(['f1']);
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-accounts/acc-1/reddit-subreddits');
+  });
+
+  it('previews a move with the target workspace in the query', async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      json(200, {
+        id: 'acc-1',
+        platform: 'LINKEDIN',
+        displayName: 'Acme',
+        workspaceId: 'w2',
+        movingPostCount: 4,
+        splittingPostCount: 1,
+      }),
+    );
+
+    const preview = await client(fetch).accounts.movePreview('acc-1', { workspaceId: 'w2' });
+
+    expect(preview.splittingPostCount).toBe(1);
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-accounts/acc-1/move-preview');
+    expect(calls[0]?.url.searchParams.get('workspaceId')).toBe('w2');
+  });
+
+  it('moves an account once and surfaces a full target workspace as a conflict', async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      json(409, { message: 'The workspace has used its connection limit', code: 'workspace_connection_limit_reached' }),
+    );
+
+    const moving = client(fetch).accounts.move('acc-1', { workspaceId: 'w2' });
+
+    await expect(moving).rejects.toBeInstanceOf(ConflictError);
+    await expect(moving).rejects.toMatchObject({ code: 'workspace_connection_limit_reached' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.method).toBe('POST');
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-accounts/acc-1/move');
+    expect(calls[0]?.body).toEqual({ workspaceId: 'w2' });
   });
 });
 
