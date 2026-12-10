@@ -1,0 +1,23 @@
+package-lock.json
+  s_071a2855e4e0a2::t_d419eb021909d6 3,9
+package.json
+  s_071a2855e4e0a2::t_1e222d887b1bcc 3
+src/generated/openapi.ts
+  s_071a2855e4e0a2::t_e02c86ace68ac0 2034,2069,2160-2161,2335-2339,2358-2362,2398-2404,2478-2484,2610,2644,2667,2913,2941,2964,2994,3015,3045,3066,3106,3109,3251-3252,3266-3273,3284-3285,3314-3315
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5b2362b2ee9173e9f2077ef072a787e5765ec69",
+  "prompts": {},
+  "sessions": {
+    "s_071a2855e4e0a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a71db173-1d08-4653-9b45-125244304009",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
