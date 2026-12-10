@@ -2031,7 +2031,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        WorkspacePermission: "workspace.read" | "workspace.manage" | "posts.read" | "posts.draft" | "posts.others" | "posts.schedule" | "posts.publish" | "posts.delete" | "media.upload" | "accounts.read" | "accounts.manage" | "analytics.read" | "analytics.sync" | "inbox.read" | "inbox.reply" | "ai.generate" | "members.read" | "members.manage" | "tokens.own" | "tokens.manage" | "webhooks.read" | "webhooks.manage" | "signature.manage" | "labels.manage" | "flowsery.write" | "redreplier.write" | "claw.use";
+        WorkspacePermission: "workspace.read" | "workspace.manage" | "posts.read" | "posts.draft" | "posts.others" | "posts.schedule" | "posts.publish" | "posts.delete" | "media.upload" | "accounts.read" | "accounts.manage" | "analytics.read" | "analytics.sync" | "inbox.read" | "inbox.reply" | "ai.generate" | "members.read" | "members.manage" | "tokens.own" | "tokens.manage" | "webhooks.read" | "webhooks.manage" | "signature.manage" | "labels.manage" | "brandkit.manage" | "flowsery.write" | "redreplier.write" | "claw.use";
         PermissionDeniedError: {
             /** @enum {integer} */
             statusCode: 403;
@@ -2066,7 +2066,7 @@ export interface components {
                 key: string;
                 name: string;
             };
-            permissions: ("workspace.read" | "workspace.manage" | "posts.read" | "posts.draft" | "posts.others" | "posts.schedule" | "posts.publish" | "posts.delete" | "media.upload" | "accounts.read" | "accounts.manage" | "analytics.read" | "analytics.sync" | "inbox.read" | "inbox.reply" | "ai.generate" | "members.read" | "members.manage" | "tokens.own" | "tokens.manage" | "webhooks.read" | "webhooks.manage" | "signature.manage" | "labels.manage" | "flowsery.write" | "redreplier.write" | "claw.use")[];
+            permissions: ("workspace.read" | "workspace.manage" | "posts.read" | "posts.draft" | "posts.others" | "posts.schedule" | "posts.publish" | "posts.delete" | "media.upload" | "accounts.read" | "accounts.manage" | "analytics.read" | "analytics.sync" | "inbox.read" | "inbox.reply" | "ai.generate" | "members.read" | "members.manage" | "tokens.own" | "tokens.manage" | "webhooks.read" | "webhooks.manage" | "signature.manage" | "labels.manage" | "brandkit.manage" | "flowsery.write" | "redreplier.write" | "claw.use")[];
             isDefault: boolean;
             /** @description True for the workspace this call landed in */
             current: boolean;
@@ -2157,6 +2157,8 @@ export interface components {
         };
         /** @enum {string} */
         PostThreadStatus: "PENDING" | "PUBLISHED" | "FAILED";
+        /** @enum {string} */
+        YouTubeCaptionStatus: "PENDING" | "ADDED" | "FAILED";
         PinterestPostConfig: {
             connectionId: string;
             /** @description A board `id` from `GET /social-accounts/{id}/pinterest-boards`. Leave out both `boardId` and `boardName` to pin to a public board named AdaptlyPost, created on the account the first time it is needed */
@@ -2330,6 +2332,11 @@ export interface components {
             imageLayout?: "GRID" | "CAROUSEL";
             /** @description One card per image, in the same order as the media, used when `imageLayout` is `CAROUSEL`. Facebook only shows your image, title and description on a card whose link points to a website the Page owns; for any other link the post fails with the error Facebook returns. */
             carouselCards?: components["schemas"]["FacebookCarouselCard"][];
+            /**
+             * Format: uri
+             * @description Destination URL for a link card; the caption is posted as-is. Facebook builds the card from the page's Open Graph tags (image, title, description) and the whole card opens this URL, UTM parameters included. Without it, the first URL in the text becomes the card. Only for `contentType: TEXT` posts with no media; anything else is rejected with a 400 `LINK_CARD_TEXT_ONLY`, and a private or internal address with a 400 `LINK_CARD_NOT_PUBLIC`. Takes precedence over `textFormatPresetId`. If Facebook refuses the card, the post goes out as plain text with the URL added after the caption.
+             */
+            link?: string;
         };
         FacebookCarouselCard: {
             /**
@@ -2348,6 +2355,11 @@ export interface components {
             documentTitle?: string;
             /** @description Reshare this LinkedIn post from the account, with the post text as the commentary. Takes a `urn:li:share:` or `urn:li:ugcPost:` URN, such as the `platformPostId` from /social-posts/{id}/results, or a LinkedIn post link of the form `https://www.linkedin.com/feed/update/<urn>`, which is also the link inside a post's Embed code. `urn:li:activity:` links are rejected because LinkedIn cannot reshare them through its API. Media on the post is not attached on this account */
             reshareOf?: string;
+            /**
+             * Format: uri
+             * @description Destination URL for a link card; the caption is posted as-is. The card takes the title, description and image from the page's Open Graph tags and opens this URL, UTM parameters included. Without it, the first URL in the text becomes the card. Only for `contentType: TEXT` posts with no media; anything else is rejected with a 400 `LINK_CARD_TEXT_ONLY`, and a private or internal address with a 400 `LINK_CARD_NOT_PUBLIC`. Ignored when `reshareOf` is set. If the page has no title or LinkedIn refuses the card, the post goes out as plain text with the URL added after the caption.
+             */
+            link?: string;
         };
         TwitterPostConfig: {
             connectionId: string;
@@ -2383,6 +2395,13 @@ export interface components {
              * @example pt-BR
              */
             defaultAudioLanguage?: string | null;
+            /** @description Public URL of an SRT or VTT caption file, usually the `publicUrl` from POST /upload-urls. Send it together with `captionLanguage`; one without the other is refused with a 400. The caption is added to the video right after the upload, including with `scheduleOnYouTube`. A caption YouTube refuses leaves the video published without it. Null clears the saved caption. */
+            captionUrl?: string | null;
+            /**
+             * @description Language of the caption file, such as en or pt-BR. Required with `captionUrl`.
+             * @example en
+             */
+            captionLanguage?: string | null;
             categoryId?: string;
             /** @description Id of a playlist on this channel; the uploaded video is added to it. List the ids with GET /social-accounts/{id}/youtube-playlists */
             playlistId?: string;
@@ -2456,7 +2475,13 @@ export interface components {
         RedditPostConfig: {
             /** @description The Reddit account `id` from /social-accounts */
             connectionId: string;
-            /** @description Subreddit name without `r/`, from `GET /social-accounts/{id}/reddit-subreddits`. Needed unless the post is a draft */
+            /**
+             * @description Where the post goes. `SUBREDDIT` (default) posts to `subreddit`. `PROFILE` posts to the connected account's own profile (`u/<username>`), and ignores `subreddit` and `flairId`
+             * @default SUBREDDIT
+             * @enum {string}
+             */
+            target?: "SUBREDDIT" | "PROFILE";
+            /** @description Subreddit name without `r/`, from `GET /social-accounts/{id}/reddit-subreddits`. Needed unless the post is a draft or `target` is `PROFILE` */
             subreddit?: string;
             /** @description Post title. Needed unless the post is a draft */
             title?: string;
@@ -2582,7 +2607,7 @@ export interface components {
             platformThumbnails?: components["schemas"]["PlatformThumbnail"][];
             /** @description Different media for one platform, one entry per platform, for when the post media does not fit it (a video too long for TikTok, a carousel with more images than one platform takes). A platform without an entry uses `mediaUrls`. The entry must match the post `contentType`: one video for `VIDEO`, one image for `IMAGE`, one document for `DOCUMENT`, two or more items for `CAROUSEL`; `TEXT` posts take none. Each entry is checked against its own platform's limits only, and `mediaUrls` is no longer checked against that platform. An entry for a platform the post does not go to, an empty `mediaUrls`, a data URI, a second entry for one platform and media of another type are rejected with a 400. An overridden platform does not use the post-level `thumbnailUrl` or `thumbnailTimestampMs`; give it its own through `platformThumbnails`. On an update, sending the array replaces every override and omitting it keeps the stored ones */
             platformMedia?: components["schemas"]["PlatformMedia"][];
-            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
+            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A LinkedIn account connected before image comments came to it must be reconnected once before its comment can carry an image; until then such a comment is rejected with a 400 `FIRST_COMMENT_IMAGE_RECONNECT_REQUIRED`, and text-only comments still go out. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
             firstComments?: components["schemas"]["PlatformFirstComment"][];
             /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
             threadReplies?: components["schemas"]["PlatformThreadReplies"][];
@@ -2616,7 +2641,7 @@ export interface components {
             wordpressConnectionIds?: string[];
             /** @description Telegram channels and groups to post to, by the account `id` from /social-accounts. A post takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media */
             telegramConnectionIds?: string[];
-            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `subreddit` and a `title`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
+            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `title`, and a `subreddit` unless its `target` is `PROFILE`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
             redditConnectionIds?: string[];
             /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
             manualChannelIds?: string[];
@@ -2639,7 +2664,7 @@ export interface components {
             tumblrConfigs?: components["schemas"]["TumblrPostConfig"][];
             /** @description WordPress per-site options: a title, an excerpt, category ids from `GET /social-accounts/{id}/wordpress-categories`, tag names and the `status` the post gets on the site (`PUBLISH`, `DRAFT` or `PENDING`). `connectionId` must match an entry in `wordpressConnectionIds` */
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
-            /** @description Reddit per-account options: the subreddit, a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with `subreddit` and `title` */
+            /** @description Reddit per-account options: where the post goes (a subreddit or the account's own profile), a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with a `title`, and a `subreddit` unless `target` is `PROFILE` */
             redditConfigs?: components["schemas"]["RedditPostConfig"][];
             linkedinConfigs?: components["schemas"]["LinkedInPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
@@ -2885,7 +2910,7 @@ export interface components {
             platformThumbnails?: components["schemas"]["PlatformThumbnail"][];
             /** @description Different media for one platform, one entry per platform, for when the post media does not fit it (a video too long for TikTok, a carousel with more images than one platform takes). A platform without an entry uses `mediaUrls`. The entry must match the post `contentType`: one video for `VIDEO`, one image for `IMAGE`, one document for `DOCUMENT`, two or more items for `CAROUSEL`; `TEXT` posts take none. Each entry is checked against its own platform's limits only, and `mediaUrls` is no longer checked against that platform. An entry for a platform the post does not go to, an empty `mediaUrls`, a data URI, a second entry for one platform and media of another type are rejected with a 400. An overridden platform does not use the post-level `thumbnailUrl` or `thumbnailTimestampMs`; give it its own through `platformThumbnails`. On an update, sending the array replaces every override and omitting it keeps the stored ones */
             platformMedia?: components["schemas"]["PlatformMedia"][];
-            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
+            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A LinkedIn account connected before image comments came to it must be reconnected once before its comment can carry an image; until then such a comment is rejected with a 400 `FIRST_COMMENT_IMAGE_RECONNECT_REQUIRED`, and text-only comments still go out. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
             firstComments?: components["schemas"]["PlatformFirstComment"][];
             /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
             threadReplies?: components["schemas"]["PlatformThreadReplies"][];
@@ -2913,7 +2938,7 @@ export interface components {
             wordpressConnectionIds?: string[];
             /** @description Telegram channels and groups to post to, by the account `id` from /social-accounts. A post takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media */
             telegramConnectionIds?: string[];
-            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `subreddit` and a `title`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
+            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `title`, and a `subreddit` unless its `target` is `PROFILE`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
             redditConnectionIds?: string[];
             /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
             manualChannelIds?: string[];
@@ -2936,7 +2961,7 @@ export interface components {
             tumblrConfigs?: components["schemas"]["TumblrPostConfig"][];
             /** @description WordPress per-site options: a title, an excerpt, category ids from `GET /social-accounts/{id}/wordpress-categories`, tag names and the `status` the post gets on the site (`PUBLISH`, `DRAFT` or `PENDING`). `connectionId` must match an entry in `wordpressConnectionIds` */
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
-            /** @description Reddit per-account options: the subreddit, a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with `subreddit` and `title` */
+            /** @description Reddit per-account options: where the post goes (a subreddit or the account's own profile), a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with a `title`, and a `subreddit` unless `target` is `PROFILE` */
             redditConfigs?: components["schemas"]["RedditPostConfig"][];
             linkedinConfigs?: components["schemas"]["LinkedInPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
@@ -2966,7 +2991,7 @@ export interface components {
             platformThumbnails?: components["schemas"]["PlatformThumbnail"][];
             /** @description Different media for one platform, one entry per platform, for when the post media does not fit it (a video too long for TikTok, a carousel with more images than one platform takes). A platform without an entry uses `mediaUrls`. The entry must match the post `contentType`: one video for `VIDEO`, one image for `IMAGE`, one document for `DOCUMENT`, two or more items for `CAROUSEL`; `TEXT` posts take none. Each entry is checked against its own platform's limits only, and `mediaUrls` is no longer checked against that platform. An entry for a platform the post does not go to, an empty `mediaUrls`, a data URI, a second entry for one platform and media of another type are rejected with a 400. An overridden platform does not use the post-level `thumbnailUrl` or `thumbnailTimestampMs`; give it its own through `platformThumbnails`. On an update, sending the array replaces every override and omitting it keeps the stored ones */
             platformMedia?: components["schemas"]["PlatformMedia"][];
-            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
+            /** @description A comment posted from the same account right after the post goes out on a platform, one entry per platform. Available on LINKEDIN (1250 characters), TWITTER (280, as a reply), THREADS (500, as a reply), BLUESKY (300, as a reply), MASTODON (500, as a reply), YOUTUBE (10000), FACEBOOK (8000) and INSTAGRAM (2200). Other platforms, a platform the post does not go to, an empty or too long comment, a second entry for one platform, a private or made for kids YouTube video and Facebook or Instagram stories are rejected with a 400. The comment is due 10 seconds after the platform publishes (60 on YouTube), or `delayMinutes` after it when the entry sets one. It is queued within a minute of that time and retried up to 3 times; on X it is not retried and is billed like any X post. A Facebook Page or Instagram account connected before first comments came to them must be reconnected once; until then its comment fails and `firstCommentError` says to reconnect. A LinkedIn account connected before image comments came to it must be reconnected once before its comment can carry an image; until then such a comment is rejected with a 400 `FIRST_COMMENT_IMAGE_RECONNECT_REQUIRED`, and text-only comments still go out. A comment that fails never fails the post: read `firstCommentStatus` and `firstCommentError` on the platform. On an update, sending the array replaces every first comment and omitting it keeps the stored ones */
             firstComments?: components["schemas"]["PlatformFirstComment"][];
             /** @description Turns the post into a thread: the post opens it and each text is published as a reply to the one before, from the same account, one entry per platform. A reply can carry up to 4 images (JPEG, PNG, GIF or WEBP) through `mediaUrls`, adapted to the platform like the post's own images; a reply with images may leave its text empty. Available on TWITTER (280 characters per reply, or the account's own limit on X Premium), THREADS (500), BLUESKY (300) and MASTODON (500, or the instance's limit), up to 25 replies. Other platforms, a platform the post does not go to, a reply with neither text nor images, a too long reply, more than 25 replies, more than 4 images or a video on a reply, a second entry for one platform and a platform that also has a first comment are rejected with a 400. An entry with an empty `texts` array removes the thread. Replies start about 10 seconds after the platform publishes, 2 seconds apart. A failed run is retried up to 3 times and resumes after the last reply that went out; on X it is not retried and each reply is billed like any X post. A thread that fails never fails the post: read `threadStatus`, `threadReplyIds` and `threadError` on the platform. On an update, sending the array replaces every thread and omitting it keeps the stored ones */
             threadReplies?: components["schemas"]["PlatformThreadReplies"][];
@@ -2987,7 +3012,7 @@ export interface components {
             tumblrConfigs?: components["schemas"]["TumblrPostConfig"][];
             /** @description WordPress per-site options: a title, an excerpt, category ids from `GET /social-accounts/{id}/wordpress-categories`, tag names and the `status` the post gets on the site (`PUBLISH`, `DRAFT` or `PENDING`). `connectionId` must match an entry in `wordpressConnectionIds` */
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
-            /** @description Reddit per-account options: the subreddit, a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with `subreddit` and `title` */
+            /** @description Reddit per-account options: where the post goes (a subreddit or the account's own profile), a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with a `title`, and a `subreddit` unless `target` is `PROFILE` */
             redditConfigs?: components["schemas"]["RedditPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
@@ -3017,7 +3042,7 @@ export interface components {
             wordpressConnectionIds?: string[];
             /** @description Telegram channels and groups to post to, by the account `id` from /social-accounts. A post takes text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media */
             telegramConnectionIds?: string[];
-            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `subreddit` and a `title`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
+            /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `title`, and a `subreddit` unless its `target` is `PROFILE`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
             redditConnectionIds?: string[];
             /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
             manualChannelIds?: string[];
@@ -3038,7 +3063,7 @@ export interface components {
             tumblrConfigs?: components["schemas"]["TumblrPostConfig"][];
             /** @description WordPress per-site options: a title, an excerpt, category ids from `GET /social-accounts/{id}/wordpress-categories`, tag names and the `status` the post gets on the site (`PUBLISH`, `DRAFT` or `PENDING`). `connectionId` must match an entry in `wordpressConnectionIds` */
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
-            /** @description Reddit per-account options: the subreddit, a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with `subreddit` and `title` */
+            /** @description Reddit per-account options: where the post goes (a subreddit or the account's own profile), a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with a `title`, and a `subreddit` unless `target` is `PROFILE` */
             redditConfigs?: components["schemas"]["RedditPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
@@ -3078,10 +3103,10 @@ export interface components {
             files: {
                 fileName: string;
                 /**
-                 * @description GIF images post to Facebook, X, Bluesky, Mastodon, LinkedIn and Tumblr; every other platform refuses them when the post is created. Documents (PDF, PPT, PPTX, DOC, DOCX) are for LinkedIn `DOCUMENT` posts. Keep the file extension in `fileName`: the post reads the file type from it
+                 * @description GIF images post to Facebook, X, Bluesky, Mastodon, LinkedIn and Tumblr; every other platform refuses them when the post is created. Documents (PDF, PPT, PPTX, DOC, DOCX) are for LinkedIn `DOCUMENT` posts. Caption files (SRT, VTT) are for `YouTubePostConfig.captionUrl`. Keep the file extension in `fileName`: the post reads the file type from it
                  * @enum {string}
                  */
-                mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "video/mp4" | "video/quicktime" | "application/pdf" | "application/vnd.ms-powerpoint" | "application/vnd.openxmlformats-officedocument.presentationml.presentation" | "application/msword" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "video/mp4" | "video/quicktime" | "application/pdf" | "application/vnd.ms-powerpoint" | "application/vnd.openxmlformats-officedocument.presentationml.presentation" | "application/msword" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document" | "application/x-subrip" | "text/vtt";
             }[];
         };
         CreatePostResponse: {
@@ -3223,6 +3248,8 @@ export interface components {
             facebookImageLayout?: "GRID" | "CAROUSEL";
             /** @description The carousel cards, one per image; see `FacebookPostConfig.carouselCards` */
             facebookCarouselCards?: components["schemas"]["FacebookCarouselCard"][];
+            /** @description The link card URL; see `FacebookPostConfig.link` */
+            facebookLink?: string;
             /** @description The Facebook page id this platform entry publishes to. Always set for FACEBOOK entries created since the id was recorded */
             facebookPageExternalId?: string;
             youtubePostType?: string;
@@ -3236,6 +3263,14 @@ export interface components {
             /** @description Set when the YouTube video carries the altered or synthetic content label; see `YouTubePostConfig.aiGenerated` */
             youtubeAiGenerated?: boolean;
             youtubeDefaultAudioLanguage?: string | null;
+            /** @description See `YouTubePostConfig.captionUrl` */
+            youtubeCaptionUrl?: string;
+            /** @description See `YouTubePostConfig.captionLanguage` */
+            youtubeCaptionLanguage?: string;
+            /** @description PENDING until YouTube holds the caption, ADDED once it does, FAILED when it could not be added. Absent when the video has no caption */
+            youtubeCaptionStatus?: components["schemas"]["YouTubeCaptionStatus"];
+            /** @description Why the caption was not added */
+            youtubeCaptionError?: string;
             youtubeCategoryId?: string;
             youtubePlaylistId?: string;
             /** @description See `YouTubePostConfig.scheduleOnYouTube` */
@@ -3246,6 +3281,8 @@ export interface components {
             linkedinDocumentTitle?: string;
             /** @description The LinkedIn post URN this account reshares, when the post is a reshare */
             linkedinReshareOf?: string;
+            /** @description The link card URL; see `LinkedInPostConfig.link` */
+            linkedinLink?: string;
             /** @description Whether links in this X post stay clickable. A post that keeps a link costs 20 credits */
             twitterKeepLinks: boolean;
             /** @description The id of the X post this account quotes, when the post is a quote */
@@ -3274,6 +3311,8 @@ export interface components {
             wordpressTags: string[];
             /** @enum {string} */
             wordpressStatus: "PUBLISH" | "DRAFT" | "PENDING";
+            /** @enum {string} */
+            redditTarget: "SUBREDDIT" | "PROFILE";
             redditSubreddit?: string;
             redditTitle?: string;
             redditFlairId?: string;
