@@ -339,7 +339,7 @@ export interface paths {
         head?: never;
         /**
          * Update a draft, scheduled or failed post
-         * @description A post that failed on every platform becomes a draft again, with its platforms back to pending. Publish or schedule it with POST /social-posts/{id}/publish. A post that published on some platforms and failed on others cannot be edited. Sent without `platforms`, `youtubeConfigs` changes only the fields it names on the post's YouTube account, such as `scheduleOnYouTube` or `playlistId`; a `connectionId` the post does not publish to is refused with a 400 `YOUTUBE_CONFIG_NOT_ON_POST`. Requires the `posts.draft` permission.
+         * @description A post that failed on every platform becomes a draft again, with its platforms back to pending. Publish or schedule it with POST /social-posts/{id}/publish. A post that published on some platforms and failed on others cannot be edited. Sent without `platforms`, a platform config such as `pinterestConfigs`, `tiktokConfigs` or `youtubeConfigs` changes only the fields it names on that account of the post and keeps every other field and every other platform, and so does `twitterKeepLinks`. A `connectionId` (a `pageId` for `facebookConfigs`) the post does not publish to is refused with a 400 named after the platform, such as `PINTEREST_CONFIG_NOT_ON_POST` or `YOUTUBE_CONFIG_NOT_ON_POST`. Sending `platforms` rebuilds the post's accounts from the request alone, so it must carry every connection id and config to keep. Requires the `posts.draft` permission.
          */
         patch: operations["updatePost"];
         trace?: never;
@@ -2451,7 +2451,7 @@ export interface components {
             title?: string;
             /**
              * Format: uri
-             * @description Shown as the source link of the post
+             * @description Shown as the source link of the post. A link to a private or internal address is refused with a 400 `TUMBLR_SOURCE_URL_NOT_PUBLIC`
              */
             sourceUrl?: string;
         };
