@@ -873,7 +873,7 @@ export interface paths {
         };
         /**
          * List the subreddits a Reddit account can post to
-         * @description Returns the subreddits the Reddit account can post to, each with the media it allows, whether a post there needs a flair and the flairs a member may pick (moderator-only flairs left out). Pass the chosen `name` as `redditConfigs[].subreddit` and a flair `id` as `redditConfigs[].flairId`. `isFlairRequired` is null when Reddit did not answer for that subreddit. An empty list means Reddit could not be read for the account right now. Requires the `posts.draft` permission.
+         * @description Returns the subreddits the Reddit account can post to, each with the media it allows, whether a post there needs a flair and the flairs a member may pick (moderator-only flairs left out). Pass the chosen `name` as `redditConfigs[].subreddit` and a flair `id` as `redditConfigs[].flairId`. `isFlairRequired` is null, and `flairs` empty, for a subreddit Reddit has not answered for yet. An account in many subreddits can get some of them back that way while Reddit rate-limits it; flair rules are kept for 6 hours, so a later call fills them in. An empty list means Reddit could not be read for the account right now. Requires the `posts.draft` permission.
          */
         get: operations["getRedditSubreddits"];
         put?: never;
@@ -2737,6 +2737,10 @@ export interface components {
             pageId?: string;
             /** @description The account's name, filled in by AdaptlyPost. Ignored when sent */
             readonly displayName?: string;
+            /** @description PINTEREST only. A board `id` from `GET /social-accounts/{id}/pinterest-boards` that every pin from this feed goes to. The request fails with 400 when the board is not on this account. Leave it out to pin to a public board named AdaptlyPost, created on the account the first time it is needed. Ignored for other platforms */
+            boardId?: string;
+            /** @description The board's name, filled in by AdaptlyPost when the feed is saved. Ignored when sent */
+            readonly boardName?: string;
         };
         RssFeedSettings: {
             /** @description Defaults to the feed's title */
