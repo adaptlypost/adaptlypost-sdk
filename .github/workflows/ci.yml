@@ -31,9 +31,11 @@ jobs:
 
       - run: npm run typecheck
 
-      - run: npm run lint
+      - if: matrix.node == 24
+        run: npm run lint
 
-      - run: npm run check-format
+      - if: matrix.node == 24
+        run: npm run check-format
 
       - run: npm test
 
