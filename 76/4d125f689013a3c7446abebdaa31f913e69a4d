@@ -1,0 +1,73 @@
+.github/workflows/ci.yml
+  s_645be8adecd724::t_536823f287f003 36-37
+.github/workflows/release.yml
+  s_645be8adecd724::t_74a7ad68ece696 5
+README.md
+  s_645be8adecd724::t_b7964e16029790 34-39,41-42,64,229-238,272-275,285-290,292-296
+bunfig.toml
+  s_645be8adecd724::t_b179acc93ad8fb 1-5
+oxlint.config.mts
+  s_645be8adecd724::t_e754dade121dd2 1-10
+package-lock.json
+  s_645be8adecd724::t_b4c73721a40670 13,15-16,22,586-617,621-633,636,639-640,643-644,647-653,655-820,822-923,926-932,935-938,940,943-949,951-955,957,960-966,968-972,974,977-983,985-989,991,994-1000,1003-1006,1008,1011-1017,1020-1023,1025,1028-1034,1036-1040,1042,1045-1051,1053-1057,1059,1062-1068,1070-1074,1076,1079-1085,1087-1091,1093,1096-1102,1104-1108,1110,1113-1119,1121-1125,1127,1130-1136,1138-1142,1144,1147-1153,1156-1161,1164-1170,1173-1176,1178,1181-1187,1190-1195,1198-1204,1208-1210,1212,1215-1221,1224-1229,1937-1938,1941-1944,1948-1949,1952-1962,1964-1973,2172-2179,2181,2183-2206,2458,2461-2464,2467-2468,2471,2662-2665,2668-2669,2672,2675,2677-2696,2698-2708,2711-2714,2717-2718,2720-2726
+package.json
+  s_645be8adecd724::t_720f31110e08f8 56-59,65,67-68
+scripts/generate.mjs
+  s_645be8adecd724::t_935cd6bd93d4a1 8
+src/errors.ts
+  s_645be8adecd724::t_be571bf85c1e6e 3,122
+src/http.ts
+  s_645be8adecd724::t_4a9387ef0080ef 58,111,192-194,209
+src/index.ts
+  s_645be8adecd724::t_8b28da6e7772f1 2
+src/pagination.ts
+  s_645be8adecd724::t_e73caecf39a5c8 13,15,26,38,40
+src/resources/accounts.ts
+  s_645be8adecd724::t_28380cc89c7747 20,39,44,54
+src/resources/ai.ts
+  s_645be8adecd724::t_f49b3a951d1815 41,44
+src/resources/analytics.ts
+  s_645be8adecd724::t_974474f05969c1 14,20,32,40
+src/resources/inbox.ts
+  s_645be8adecd724::t_49914acdef0f69 6-9,20,24,56,70,74,82,90,96,100,118,131,134,146
+src/resources/invitations.ts
+  s_645be8adecd724::t_e6b3effc68209f 19
+src/resources/media.ts
+  s_645be8adecd724::t_043bf38ac350d6 26-27,36
+src/resources/posts.ts
+  s_645be8adecd724::t_7a2473638f4c8c 20,24,35,47,67,75
+src/resources/recurring-posts.ts
+  s_645be8adecd724::t_3584ad682029d6 19
+src/resources/rss-feeds.ts
+  s_645be8adecd724::t_eb070eac4be541 32
+src/types.ts
+  s_645be8adecd724::t_66209a1a45ab5b 15
+src/webhook-signature.ts
+  s_645be8adecd724::t_a1c2b2ffd4a9ba 22,31
+test/fake-fetch.ts
+  s_645be8adecd724::t_11ab390f91815e 18
+test/helpers.test.ts
+  s_645be8adecd724::t_91f5878ee84ad8 2,6-14,42,46,53
+test/http.test.ts
+  s_645be8adecd724::t_b47b9d8e703aec 19-21,24,51,70,82,107,118
+test/readme-examples.typecheck.ts
+  s_645be8adecd724::t_09e12b723f0624 2,5,17
+test/resources.test.ts
+  s_645be8adecd724::t_089a95fc773032 10,23,48,89,104,122,150,173,194,230,267,285,297,326,398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "764d125f689013a3c7446abebdaa31f913e69a4d",
+  "prompts": {},
+  "sessions": {
+    "s_645be8adecd724": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3928954-f37d-41c3-8984-c1ed7915c876",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
