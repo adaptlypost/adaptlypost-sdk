@@ -10,9 +10,9 @@ export interface CursorPage {
 export const paginate = {
   async *byOffset<Page extends OffsetPage, Item>(
     fetchPage: (offset: number) => Promise<Page>,
-    itemsOf: (page: Page) => Item[] | undefined,
+    itemsOf: (page: Page) => Item[] | undefined
   ): AsyncGenerator<Item> {
-    for (let offset = 0; ; ) {
+    for (let offset = 0; ;) {
       const page = await fetchPage(offset);
       const items = itemsOf(page) ?? [];
       yield* items;
@@ -23,7 +23,7 @@ export const paginate = {
 
   async *byPage<Page extends OffsetPage, Item>(
     fetchPage: (page: number) => Promise<Page>,
-    itemsOf: (page: Page) => Item[] | undefined,
+    itemsOf: (page: Page) => Item[] | undefined
   ): AsyncGenerator<Item> {
     for (let pageNumber = 1; ; pageNumber += 1) {
       const page = await fetchPage(pageNumber);
@@ -35,9 +35,9 @@ export const paginate = {
 
   async *byCursor<Page extends CursorPage, Item>(
     fetchPage: (cursor: string | undefined) => Promise<Page>,
-    itemsOf: (page: Page) => Item[] | undefined,
+    itemsOf: (page: Page) => Item[] | undefined
   ): AsyncGenerator<Item> {
-    for (let cursor: string | undefined; ; ) {
+    for (let cursor: string | undefined; ;) {
       const page = await fetchPage(cursor);
       yield* itemsOf(page) ?? [];
       if (!page.hasMore || !page.nextCursor) return;

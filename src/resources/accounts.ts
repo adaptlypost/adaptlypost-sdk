@@ -17,11 +17,7 @@ export class Accounts {
     return this.http.delete(`/social-accounts/${segment(id)}`, options);
   }
 
-  instagramAudio(
-    id: string,
-    query: QueryParams<'searchInstagramAudio'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'searchInstagramAudio'>> {
+  instagramAudio(id: string, query: QueryParams<'searchInstagramAudio'>, options?: RequestOptions): Promise<ResponseBody<'searchInstagramAudio'>> {
     return this.http.get(`/social-accounts/${segment(id)}/instagram-audio`, query, options);
   }
 
@@ -40,16 +36,12 @@ export class Accounts {
   movePreview(
     id: string,
     query: QueryParams<'previewSocialAccountMove'>,
-    options?: RequestOptions,
+    options?: RequestOptions
   ): Promise<ResponseBody<'previewSocialAccountMove'>> {
     return this.http.get(`/social-accounts/${segment(id)}/move-preview`, query, options);
   }
 
-  move(
-    id: string,
-    body: RequestBody<'moveSocialAccount'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'moveSocialAccount'>> {
+  move(id: string, body: RequestBody<'moveSocialAccount'>, options?: RequestOptions): Promise<ResponseBody<'moveSocialAccount'>> {
     return this.http.post(`/social-accounts/${segment(id)}/move`, body, options);
   }
 
@@ -59,7 +51,7 @@ export class Accounts {
 
   lookupLinkedInOrganization(
     query: QueryParams<'lookupLinkedInOrganization'>,
-    options?: RequestOptions,
+    options?: RequestOptions
   ): Promise<ResponseBody<'lookupLinkedInOrganization'>> {
     return this.http.get('/linkedin-organizations/lookup', query, options);
   }

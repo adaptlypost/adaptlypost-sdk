@@ -12,9 +12,7 @@ export type RequestBody<K extends OperationId> = operations[K] extends { request
     ? JsonContent<NonNullable<Body>>
     : never;
 
-export type QueryParams<K extends OperationId> = operations[K]['parameters'] extends { query?: infer Query }
-  ? NonNullable<Query>
-  : never;
+export type QueryParams<K extends OperationId> = operations[K]['parameters'] extends { query?: infer Query } ? NonNullable<Query> : never;
 
 type SuccessContent<Responses> = Responses extends { 200: infer Success }
   ? JsonContent<Success>

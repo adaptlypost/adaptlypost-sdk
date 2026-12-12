@@ -1,7 +1,6 @@
 import type { PostIssue } from './types.js';
 
-const fieldOf = (body: unknown, key: string): unknown =>
-  typeof body === 'object' && body !== null ? Reflect.get(body, key) : undefined;
+const fieldOf = (body: unknown, key: string): unknown => (typeof body === 'object' && body !== null ? Reflect.get(body, key) : undefined);
 
 const stringField = (body: unknown, key: string): string | undefined => {
   const value = fieldOf(body, key);
@@ -120,9 +119,7 @@ export const POST_VALIDATION_FAILED = 'post_validation_failed';
 export const errorFromResponse = (details: ApiErrorDetails): APIError => {
   const { status } = details;
   if (status === 400) {
-    return stringField(details.body, 'code') === POST_VALIDATION_FAILED
-      ? new PostValidationError(details)
-      : new BadRequestError(details);
+    return stringField(details.body, 'code') === POST_VALIDATION_FAILED ? new PostValidationError(details) : new BadRequestError(details);
   }
   if (status === 401) return new AuthenticationError(details);
   if (status === 402) return new InsufficientCreditsError(details);

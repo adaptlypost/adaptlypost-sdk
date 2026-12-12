@@ -1,11 +1,5 @@
 export { AdaptlyPost } from './client.js';
-export {
-  DEFAULT_BASE_URL,
-  DEFAULT_MAX_RETRIES,
-  DEFAULT_TIMEOUT_MS,
-  type ClientOptions,
-  type RequestOptions,
-} from './http.js';
+export { DEFAULT_BASE_URL, DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT_MS, type ClientOptions, type RequestOptions } from './http.js';
 export {
   APIConnectionError,
   APIError,

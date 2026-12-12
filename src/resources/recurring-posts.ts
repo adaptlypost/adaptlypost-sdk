@@ -16,7 +16,7 @@ export class RecurringPosts {
   listAll(query?: Omit<ListRecurringPostsQuery, 'offset'>, options?: RequestOptions): AsyncGenerator<ListedRecurringPost> {
     return paginate.byOffset(
       (offset) => this.list({ ...query, offset }, options),
-      (page) => page.recurringPosts,
+      (page) => page.recurringPosts
     );
   }
 

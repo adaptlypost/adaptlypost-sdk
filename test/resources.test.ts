@@ -7,7 +7,7 @@ describe('listAll', () => {
   it('walks posts page by page with offsets', async () => {
     const { fetch, calls } = fakeFetch(
       () => json(200, { posts: [{ id: 'p1' }, { id: 'p2' }], total: 3, hasMore: true }),
-      () => json(200, { posts: [{ id: 'p3' }], total: 3, hasMore: false }),
+      () => json(200, { posts: [{ id: 'p3' }], total: 3, hasMore: false })
     );
 
     const ids: (string | undefined)[] = [];
@@ -20,7 +20,7 @@ describe('listAll', () => {
   it('follows inbox cursors until the last page', async () => {
     const { fetch, calls } = fakeFetch(
       () => json(200, { comments: [{ id: 'c1' }], hasMore: true, nextCursor: 'next-1' }),
-      () => json(200, { comments: [{ id: 'c2' }], hasMore: false, nextCursor: null }),
+      () => json(200, { comments: [{ id: 'c2' }], hasMore: false, nextCursor: null })
     );
 
     const ids: (string | undefined)[] = [];
@@ -45,7 +45,7 @@ describe('media.upload', () => {
             },
           ],
         }),
-      () => new Response(null, { status: 200 }),
+      () => new Response(null, { status: 200 })
     );
 
     const uploaded = await client(fetch).media.upload({
@@ -86,7 +86,7 @@ describe('ai.listImageSessions', () => {
   it('walks every session across pages', async () => {
     const { fetch, calls } = fakeFetch(
       () => json(200, { sessions: [{ id: 's1', images: [] }], total: 2, hasMore: true }),
-      () => json(200, { sessions: [{ id: 's2', images: [] }], total: 2, hasMore: false }),
+      () => json(200, { sessions: [{ id: 's2', images: [] }], total: 2, hasMore: false })
     );
 
     const ids: (string | undefined)[] = [];
@@ -101,7 +101,7 @@ describe('ai.waitForImage', () => {
   it('polls the job until it completes', async () => {
     const { fetch, calls } = fakeFetch(
       () => json(200, { jobId: 'j1', status: 'generating' }),
-      () => json(200, { jobId: 'j1', status: 'completed', imageUrl: 'https://cdn.adaptlypost.com/i.png' }),
+      () => json(200, { jobId: 'j1', status: 'completed', imageUrl: 'https://cdn.adaptlypost.com/i.png' })
     );
 
     const job = await client(fetch).ai.waitForImage('j1', { intervalMs: 1 });
@@ -119,9 +119,7 @@ describe('ai.waitForImage', () => {
 
 describe('connectLinks', () => {
   it('creates a direct link with a return URL', async () => {
-    const { fetch, calls } = fakeFetch(() =>
-      json(201, { url: 'https://adaptlypost.com/connect/tok', token: 'tok', startUrls: [] }),
-    );
+    const { fetch, calls } = fakeFetch(() => json(201, { url: 'https://adaptlypost.com/connect/tok', token: 'tok', startUrls: [] }));
 
     await client(fetch).connectLinks.create({ allowedPlatforms: ['INSTAGRAM'], returnUrl: 'https://app.example.com/back' });
 
@@ -149,7 +147,7 @@ describe('workspaces', () => {
         isDefault: false,
         connectionLimit: 5,
         createdAt: '2026-11-18T09:00:00Z',
-      }),
+      })
     );
 
     const workspace = await client(fetch).workspaces.create({ name: 'Client B', connectionLimit: 5 });
@@ -172,9 +170,7 @@ describe('workspaces', () => {
 
 describe('labels', () => {
   it('lists the labels of the workspace', async () => {
-    const { fetch, calls } = fakeFetch(() =>
-      json(200, { labels: [{ id: 'label-acme', name: 'Acme', color: '#3B82F6' }] }),
-    );
+    const { fetch, calls } = fakeFetch(() => json(200, { labels: [{ id: 'label-acme', name: 'Acme', color: '#3B82F6' }] }));
 
     const { labels } = await client(fetch).labels.list();
 
@@ -195,7 +191,7 @@ describe('labels', () => {
 
   it('replaces the labels of a post in any status', async () => {
     const { fetch, calls } = fakeFetch(() =>
-      json(200, { id: 'post-1', status: 'COMPLETED', labels: [{ id: 'label-acme', name: 'Acme', color: '#3B82F6' }] }),
+      json(200, { id: 'post-1', status: 'COMPLETED', labels: [{ id: 'label-acme', name: 'Acme', color: '#3B82F6' }] })
     );
 
     const post = await client(fetch).posts.setLabels('post-1', { labelIds: ['label-acme'] });
@@ -231,7 +227,7 @@ describe('postingQueues', () => {
             upcomingSlots: ['2026-12-07T08:00:00Z'],
           },
         ],
-      }),
+      })
     );
 
     const { postingQueues } = await client(fetch).postingQueues.list({ upcomingSlotsLimit: 3 });
@@ -268,7 +264,7 @@ describe('accounts', () => {
             flairs: [{ id: 'f1', text: 'Launch' }],
           },
         ],
-      }),
+      })
     );
 
     const { subreddits } = await client(fetch).accounts.redditSubreddits('acc-1');
@@ -286,7 +282,7 @@ describe('accounts', () => {
         workspaceId: 'w2',
         movingPostCount: 4,
         splittingPostCount: 1,
-      }),
+      })
     );
 
     const preview = await client(fetch).accounts.movePreview('acc-1', { workspaceId: 'w2' });
@@ -298,7 +294,7 @@ describe('accounts', () => {
 
   it('moves an account once and surfaces a full target workspace as a conflict', async () => {
     const { fetch, calls } = fakeFetch(() =>
-      json(409, { message: 'The workspace has used its connection limit', code: 'workspace_connection_limit_reached' }),
+      json(409, { message: 'The workspace has used its connection limit', code: 'workspace_connection_limit_reached' })
     );
 
     const moving = client(fetch).accounts.move('acc-1', { workspaceId: 'w2' });
@@ -327,7 +323,7 @@ describe('members', () => {
             joinedAt: '2026-11-01T09:00:00Z',
           },
         ],
-      }),
+      })
     );
 
     const { members } = await client(fetch).members.list();
@@ -399,7 +395,7 @@ describe('invitations', () => {
   it('walks every invitation with offsets', async () => {
     const { fetch, calls } = fakeFetch(
       () => json(200, { invitations: [invitation], total: 2, hasMore: true }),
-      () => json(200, { invitations: [{ ...invitation, id: 'i2' }], total: 2, hasMore: false }),
+      () => json(200, { invitations: [{ ...invitation, id: 'i2' }], total: 2, hasMore: false })
     );
 
     const ids: string[] = [];

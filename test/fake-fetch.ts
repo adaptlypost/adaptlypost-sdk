@@ -15,7 +15,7 @@ export const fakeFetch = (...responders: Responder[]) => {
   const queue = [...responders];
   const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const call: RecordedCall = {
-      url: new URL(String(input)),
+      url: new URL(input instanceof Request ? input.url : input),
       method: init?.method ?? 'GET',
       headers: new Headers(init?.headers),
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body,

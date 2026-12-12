@@ -5,8 +5,7 @@ const DOCUMENT_URL = 'https://post.adaptlypost.com/post/api/v1/openapi.json';
 const OUTPUT = new URL('../src/generated/openapi.ts', import.meta.url);
 const COMBINATORS = ['anyOf', 'oneOf'];
 
-const onlyRequiresKeys = (branches) =>
-  branches.every((branch) => Object.keys(branch).every((key) => key === 'required'));
+const onlyRequiresKeys = (branches) => branches.every((branch) => Object.keys(branch).every((key) => key === 'required'));
 
 // openapi-typescript turns a branch that only lists required keys into `unknown`, which swallows the whole schema
 const dropRequiredOnlyBranches = (node) => {

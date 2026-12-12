@@ -19,8 +19,7 @@ export interface VerifyWebhookOptions {
 
 const encoder = new TextEncoder();
 
-const toHex = (bytes: ArrayBuffer): string =>
-  Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+const toHex = (bytes: ArrayBuffer): string => Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 const sameText = (left: string, right: string): boolean => {
   if (left.length !== right.length) return false;
@@ -29,8 +28,7 @@ const sameText = (left: string, right: string): boolean => {
   return difference === 0;
 };
 
-const payloadText = (payload: string | Uint8Array): string =>
-  typeof payload === 'string' ? payload : new TextDecoder().decode(payload);
+const payloadText = (payload: string | Uint8Array): string => (typeof payload === 'string' ? payload : new TextDecoder().decode(payload));
 
 export const signWebhookPayload = async (secret: string, timestamp: string, payload: string | Uint8Array): Promise<string> => {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);

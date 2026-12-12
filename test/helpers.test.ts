@@ -1,25 +1,17 @@
 import { createHmac } from 'node:crypto';
-import {
-  ConnectReturnStatus,
-  WebhookVerificationError,
-  constructWebhookEvent,
-  parseConnectReturn,
-  verifyWebhookSignature,
-} from '../src/index.js';
+import { ConnectReturnStatus, WebhookVerificationError, constructWebhookEvent, parseConnectReturn, verifyWebhookSignature } from '../src/index.js';
 
 describe('parseConnectReturn', () => {
   it('reads a connected return with its accounts', () => {
-    expect(
-      parseConnectReturn(
-        'https://app.example.com/back?client=42&status=connected&platform=FACEBOOK&accountId=page-1&accountId=page-2',
-      ),
-    ).toEqual({
-      status: ConnectReturnStatus.CONNECTED,
-      platform: 'FACEBOOK',
-      error: undefined,
-      message: undefined,
-      accountIds: ['page-1', 'page-2'],
-    });
+    expect(parseConnectReturn('https://app.example.com/back?client=42&status=connected&platform=FACEBOOK&accountId=page-1&accountId=page-2')).toEqual(
+      {
+        status: ConnectReturnStatus.CONNECTED,
+        platform: 'FACEBOOK',
+        error: undefined,
+        message: undefined,
+        accountIds: ['page-1', 'page-2'],
+      }
+    );
   });
 
   it('reads an error return from search params', () => {
@@ -47,23 +39,17 @@ describe('webhook signatures', () => {
   });
 
   it('refuses a body that was changed', async () => {
-    await expect(
-      verifyWebhookSignature({ payload: `${payload} `, signature, timestamp, secret, now }),
-    ).resolves.toBe(false);
+    await expect(verifyWebhookSignature({ payload: `${payload} `, signature, timestamp, secret, now })).resolves.toBe(false);
   });
 
   it('refuses an old delivery', async () => {
-    await expect(
-      verifyWebhookSignature({ payload, signature, timestamp, secret, now: () => now() + 600_000 }),
-    ).resolves.toBe(false);
+    await expect(verifyWebhookSignature({ payload, signature, timestamp, secret, now: () => now() + 600_000 })).resolves.toBe(false);
   });
 
   it('parses a verified event and throws on a forged one', async () => {
     await expect(constructWebhookEvent({ payload, signature, timestamp, secret, now })).resolves.toMatchObject({
       event: 'post.published',
     });
-    await expect(
-      constructWebhookEvent({ payload, signature: 'sha256=00', timestamp, secret, now }),
-    ).rejects.toBeInstanceOf(WebhookVerificationError);
+    await expect(constructWebhookEvent({ payload, signature: 'sha256=00', timestamp, secret, now })).rejects.toBeInstanceOf(WebhookVerificationError);
   });
 });

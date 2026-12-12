@@ -16,12 +16,12 @@ describe('requests', () => {
   it('sends the key, the language and the workspace, and spreads array query params', async () => {
     const { fetch, calls } = fakeFetch(() => json(200, { posts: [], total: 0, hasMore: false }));
 
-    await client(fetch).withWorkspace('ws_1').posts.list({ statuses: ['DRAFT', 'SCHEDULED'], limit: 10 });
+    await client(fetch)
+      .withWorkspace('ws_1')
+      .posts.list({ statuses: ['DRAFT', 'SCHEDULED'], limit: 10 });
 
     const [call] = calls;
-    expect(call?.url.toString()).toBe(
-      'https://post.adaptlypost.com/post/api/v1/social-posts?statuses=DRAFT&statuses=SCHEDULED&limit=10',
-    );
+    expect(call?.url.toString()).toBe('https://post.adaptlypost.com/post/api/v1/social-posts?statuses=DRAFT&statuses=SCHEDULED&limit=10');
     expect(call?.headers.get('authorization')).toBe('Bearer adaptly_test');
     expect(call?.headers.get('x-workspace-id')).toBe('ws_1');
     expect(call?.headers.get('x-language')).toBe('de');
@@ -48,7 +48,7 @@ describe('retries', () => {
     const sleeps: number[] = [];
     const { fetch, calls } = fakeFetch(
       () => json(429, { message: 'Slow down' }, { 'retry-after': '2' }),
-      () => json(200, { accounts: [] }),
+      () => json(200, { accounts: [] })
     );
 
     const result = await new AdaptlyPost({
@@ -67,7 +67,7 @@ describe('retries', () => {
   it('retries a 503 on a read', async () => {
     const { fetch, calls } = fakeFetch(
       () => json(503, { message: 'Unavailable' }),
-      () => json(200, { webhooks: [] }),
+      () => json(200, { webhooks: [] })
     );
 
     await client(fetch).webhooks.list();
@@ -79,7 +79,7 @@ describe('retries', () => {
     const { fetch, calls } = fakeFetch(() => json(503, { message: 'Unavailable' }));
 
     await expect(client(fetch).posts.create({ text: 'Hi', contentType: 'TEXT', timezone: 'UTC', accountIds: ['acc_1'] })).rejects.toBeInstanceOf(
-      InternalServerError,
+      InternalServerError
     );
     expect(calls).toHaveLength(1);
   });
@@ -104,9 +104,7 @@ describe('retries', () => {
 describe('errors', () => {
   it('lists every problem of a refused post', async () => {
     const issues = [{ code: 'TEXT_TOO_LONG', severity: 'ERROR', message: 'Too long', platform: 'TWITTER' }];
-    const { fetch } = fakeFetch(() =>
-      json(400, { statusCode: 400, code: 'post_validation_failed', message: 'Invalid post', issues }),
-    );
+    const { fetch } = fakeFetch(() => json(400, { statusCode: 400, code: 'post_validation_failed', message: 'Invalid post', issues }));
 
     const failure = await client(fetch)
       .posts.create({ text: 'x'.repeat(400), contentType: 'TEXT', timezone: 'UTC', accountIds: ['acc_1'] })
@@ -117,9 +115,7 @@ describe('errors', () => {
   });
 
   it('names the permission a role is missing', async () => {
-    const { fetch } = fakeFetch(() =>
-      json(403, { statusCode: 403, code: 'permission_denied', requiredPermission: 'posts.publish', message: 'No' }),
-    );
+    const { fetch } = fakeFetch(() => json(403, { statusCode: 403, code: 'permission_denied', requiredPermission: 'posts.publish', message: 'No' }));
 
     await expect(client(fetch).posts.publish('post_1', { timezone: 'UTC' })).rejects.toMatchObject({
       constructor: PermissionDeniedError,

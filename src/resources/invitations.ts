@@ -16,7 +16,7 @@ export class Invitations {
   listAll(query?: Omit<ListInvitationsQuery, 'offset'>, options?: RequestOptions): AsyncGenerator<ListedInvitation> {
     return paginate.byOffset(
       (offset) => this.list({ ...query, offset }, options),
-      (page) => page.invitations,
+      (page) => page.invitations
     );
   }
 

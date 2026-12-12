@@ -29,11 +29,7 @@ export class RssFeeds {
     return this.http.delete(`/rss-feeds/${segment(id)}`, options);
   }
 
-  items(
-    id: string,
-    query?: QueryParams<'listRssFeedItems'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'listRssFeedItems'>> {
+  items(id: string, query?: QueryParams<'listRssFeedItems'>, options?: RequestOptions): Promise<ResponseBody<'listRssFeedItems'>> {
     return this.http.get(`/rss-feeds/${segment(id)}/items`, query, options);
   }
 

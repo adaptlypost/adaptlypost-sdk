@@ -1,8 +1,8 @@
 import { PostValidationError, parseConnectReturn } from '../src/index.js';
-import type { CreatePostRequest, ResponseBody, Schemas , AdaptlyPost} from '../src/index.js';
+import type { CreatePostRequest, ResponseBody, Schemas, AdaptlyPost } from '../src/index.js';
 
 export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostRequest, bytes: Uint8Array) => {
-  const { accounts = [] } = await adaptly.accounts.list();
+  const { accounts } = await adaptly.accounts.list();
   const accountIds = accounts.flatMap((account) => (account.id ? [account.id] : []));
   const created = await adaptly.posts.create({
     text: 'Hello from the SDK',
@@ -14,8 +14,7 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
   await adaptly.posts.publish(created.postId ?? '', { timezone: 'UTC', publishNow: true });
   await adaptly.posts.retry(created.postId ?? '');
   const { labels } = await adaptly.labels.list();
-  const acme =
-    labels.find((label) => label.name === 'Acme') ?? (await adaptly.labels.create({ name: 'Acme', color: '#3B82F6' }));
+  const acme = labels.find((label) => label.name === 'Acme') ?? (await adaptly.labels.create({ name: 'Acme', color: '#3B82F6' }));
   await adaptly.posts.update(created.postId ?? '', { labelIds: [acme.id] });
 
   await adaptly.posts.setLabels(created.postId ?? '', { labelIds: [] });

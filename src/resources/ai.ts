@@ -38,13 +38,10 @@ export class Ai {
     return this.http.get('/ai/images', query, options);
   }
 
-  listAllImageSessions(
-    query?: Omit<ListImageSessionsQuery, 'offset'>,
-    options?: RequestOptions,
-  ): AsyncGenerator<ImageSession> {
+  listAllImageSessions(query?: Omit<ListImageSessionsQuery, 'offset'>, options?: RequestOptions): AsyncGenerator<ImageSession> {
     return paginate.byOffset(
       (offset) => this.listImageSessions({ ...query, offset }, options),
-      (page) => page.sessions,
+      (page) => page.sessions
     );
   }
 

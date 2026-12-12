@@ -17,17 +17,11 @@ export class Posts {
     return this.http.post('/social-posts/validate', body, options);
   }
 
-  bulkSchedule(
-    body: RequestBody<'bulkSchedulePosts'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'bulkSchedulePosts'>> {
+  bulkSchedule(body: RequestBody<'bulkSchedulePosts'>, options?: RequestOptions): Promise<ResponseBody<'bulkSchedulePosts'>> {
     return this.http.post('/social-posts/bulk', body, options);
   }
 
-  validateBulk(
-    body: RequestBody<'validateBulkPosts'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'validateBulkPosts'>> {
+  validateBulk(body: RequestBody<'validateBulkPosts'>, options?: RequestOptions): Promise<ResponseBody<'validateBulkPosts'>> {
     return this.http.post('/social-posts/bulk/validate', body, options);
   }
 
@@ -38,7 +32,7 @@ export class Posts {
   listAll(query?: Omit<ListPostsQuery, 'offset'>, options?: RequestOptions): AsyncGenerator<ListedPost> {
     return paginate.byOffset(
       (offset) => this.list({ ...query, offset }, options),
-      (page) => page.posts,
+      (page) => page.posts
     );
   }
 
@@ -50,11 +44,7 @@ export class Posts {
     return this.http.patch(`/social-posts/${segment(id)}`, body, options);
   }
 
-  setLabels(
-    id: string,
-    body: RequestBody<'setPostLabels'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'setPostLabels'>> {
+  setLabels(id: string, body: RequestBody<'setPostLabels'>, options?: RequestOptions): Promise<ResponseBody<'setPostLabels'>> {
     return this.http.put(`/social-posts/${segment(id)}/labels`, body, options);
   }
 
@@ -74,11 +64,7 @@ export class Posts {
     return this.http.post(`/social-posts/${segment(id)}/unschedule`, undefined, options);
   }
 
-  retry(
-    id: string,
-    body: RequestBody<'retryFailedPlatforms'> = {},
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'retryFailedPlatforms'>> {
+  retry(id: string, body: RequestBody<'retryFailedPlatforms'> = {}, options?: RequestOptions): Promise<ResponseBody<'retryFailedPlatforms'>> {
     return this.http.post(`/social-posts/${segment(id)}/retry`, body, options);
   }
 
@@ -86,7 +72,7 @@ export class Posts {
     id: string,
     platformId: string,
     body: RequestBody<'markPostPlatformPosted'> = {},
-    options?: RequestOptions,
+    options?: RequestOptions
   ): Promise<ResponseBody<'markPostPlatformPosted'>> {
     return this.http.post(`/social-posts/${segment(id)}/platforms/${segment(platformId)}/mark-posted`, body, options);
   }

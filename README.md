@@ -31,15 +31,15 @@ Create a key under **Settings → API tokens**. `new AdaptlyPost()` with no `api
 
 ## Options
 
-| Option        | Default                                    | What it does                                                     |
-| ------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| `apiKey`      | `ADAPTLYPOST_API_KEY`                      | API key or OAuth access token                                    |
-| `workspaceId` | the key's workspace                        | Sent as `X-Workspace-Id` on every call                           |
-| `language`    | none                                       | Language of error messages (`en`, `fr`, `de`, `es`, `pt`, `it`)  |
-| `timeoutMs`   | `60000`                                    | Per attempt                                                      |
+| Option        | Default                                    | What it does                                                      |
+| ------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| `apiKey`      | `ADAPTLYPOST_API_KEY`                      | API key or OAuth access token                                     |
+| `workspaceId` | the key's workspace                        | Sent as `X-Workspace-Id` on every call                            |
+| `language`    | none                                       | Language of error messages (`en`, `fr`, `de`, `es`, `pt`, `it`)   |
+| `timeoutMs`   | `60000`                                    | Per attempt                                                       |
 | `maxRetries`  | `2`                                        | Retries on 429, and on 502, 503, 504 and network errors for reads |
-| `baseUrl`     | `https://post.adaptlypost.com/post/api/v1` |                                                                  |
-| `fetch`       | `globalThis.fetch`                         | Your own fetch, for proxies or tests                             |
+| `baseUrl`     | `https://post.adaptlypost.com/post/api/v1` |                                                                   |
+| `fetch`       | `globalThis.fetch`                         | Your own fetch, for proxies or tests                              |
 
 Every method also takes a last `options` argument with `workspaceId`, `timeoutMs`, `maxRetries`, `signal` and `headers` for that one call.
 
@@ -61,8 +61,7 @@ await adaptly.posts.publish(created.postId, { timezone: 'UTC', publishNow: true 
 await adaptly.posts.retry(created.postId);
 
 const { labels } = await adaptly.labels.list();
-const acme =
-  labels.find((label) => label.name === 'Acme') ?? (await adaptly.labels.create({ name: 'Acme', color: '#3B82F6' }));
+const acme = labels.find((label) => label.name === 'Acme') ?? (await adaptly.labels.create({ name: 'Acme', color: '#3B82F6' }));
 await adaptly.posts.update(created.postId, { labelIds: [acme.id] });
 
 await adaptly.posts.setLabels(created.postId, { labelIds: [] });
@@ -227,16 +226,16 @@ const invitation = await adaptly.invitations.send({
 const { members } = await adaptly.withWorkspace(workspace.id).members.list();
 ```
 
-| Method                                    | What it does                                                                 |
-| ----------------------------------------- | ---------------------------------------------------------------------------- |
-| `workspaces.create(body)`                 | Creates a workspace. Every organization owner and admin becomes its admin    |
-| `workspaces.delete(id)`                   | Deletes a workspace and everything in it                                     |
-| `members.list()`                          | Members of the workspace the call acts in, with their roles                  |
-| `members.remove(userId)`                  | Removes someone from this workspace only. They stay in the organization      |
-| `members.removeFromOrganization(userId)`  | Removes someone from the organization and every workspace in it              |
-| `invitations.send(body)`                  | Emails an invitation that lasts 7 days                                       |
-| `invitations.list(query)` / `listAll()`   | Invitations that include this workspace, newest first                        |
-| `invitations.revoke(id)`                  | Revokes a pending invitation                                                 |
+| Method                                   | What it does                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| `workspaces.create(body)`                | Creates a workspace. Every organization owner and admin becomes its admin |
+| `workspaces.delete(id)`                  | Deletes a workspace and everything in it                                  |
+| `members.list()`                         | Members of the workspace the call acts in, with their roles               |
+| `members.remove(userId)`                 | Removes someone from this workspace only. They stay in the organization   |
+| `members.removeFromOrganization(userId)` | Removes someone from the organization and every workspace in it           |
+| `invitations.send(body)`                 | Emails an invitation that lasts 7 days                                    |
+| `invitations.list(query)` / `listAll()`  | Invitations that include this workspace, newest first                     |
+| `invitations.revoke(id)`                 | Revokes a pending invitation                                              |
 
 Creating or deleting a workspace needs an Admin key (`workspace.manage`). Listing members needs `members.read`, and the other member and invitation calls need `members.manage`. Creating or deleting a workspace and removing someone from the organization also need a key created by an organization owner or admin.
 
@@ -270,7 +269,10 @@ const { jobId } = await adaptly.ai.generateImage({ prompt: 'A rocket made of pap
 const image = await adaptly.ai.waitForImage(jobId);
 
 for await (const session of adaptly.ai.listAllImageSessions()) {
-  console.log(session.name, session.images?.map((img) => img.imageUrl));
+  console.log(
+    session.name,
+    session.images?.map((img) => img.imageUrl)
+  );
 }
 ```
 
@@ -280,18 +282,18 @@ Generating spends AI credits. `waitForImage` polls every 2 seconds for up to 3 m
 
 Every failure is an `AdaptlyPostError`. A response from the API is an `APIError` with `status`, `code`, `body` and `requestId`. The subclasses let you catch what you can act on:
 
-| Class                      | When                                                                 |
-| -------------------------- | -------------------------------------------------------------------- |
-| `PostValidationError`      | A post was refused. `issues` lists every problem, per platform       |
-| `BadRequestError`          | Any other 400                                                        |
-| `AuthenticationError`      | 401: missing, revoked or expired key                                 |
-| `InsufficientCreditsError` | 402: out of AI credits                                               |
+| Class                      | When                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `PostValidationError`      | A post was refused. `issues` lists every problem, per platform                                                      |
+| `BadRequestError`          | Any other 400                                                                                                       |
+| `AuthenticationError`      | 401: missing, revoked or expired key                                                                                |
+| `InsufficientCreditsError` | 402: out of AI credits                                                                                              |
 | `PermissionDeniedError`    | 403. `code` is `permission_denied` (see `requiredPermission`), `subscription_required` or `workspace_access_denied` |
-| `NotFoundError`            | 404                                                                  |
-| `ConflictError`            | 409                                                                  |
-| `RateLimitError`           | 429 after the retries ran out                                        |
-| `InternalServerError`      | 5xx                                                                  |
-| `APIConnectionError`       | The API could not be reached. `APITimeoutError` when it timed out    |
+| `NotFoundError`            | 404                                                                                                                 |
+| `ConflictError`            | 409                                                                                                                 |
+| `RateLimitError`           | 429 after the retries ran out                                                                                       |
+| `InternalServerError`      | 5xx                                                                                                                 |
+| `APIConnectionError`       | The API could not be reached. `APITimeoutError` when it timed out                                                   |
 
 ```ts
 try {

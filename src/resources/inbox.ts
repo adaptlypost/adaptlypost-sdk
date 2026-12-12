@@ -3,8 +3,10 @@ import { paginate } from '../pagination.js';
 import type { QueryParams, RequestBody, ResponseBody } from '../types.js';
 import { segment } from './path.js';
 
-type Listed<K extends 'listInboxComments' | 'listInboxMentions' | 'listInboxConversations' | 'listInboxReviews', Field extends keyof ResponseBody<K>> =
-  NonNullable<ResponseBody<K>[Field]> extends readonly (infer Item)[] ? Item : never;
+type Listed<
+  K extends 'listInboxComments' | 'listInboxMentions' | 'listInboxConversations' | 'listInboxReviews',
+  Field extends keyof ResponseBody<K>,
+> = NonNullable<ResponseBody<K>[Field]> extends readonly (infer Item)[] ? Item : never;
 
 export class InboxComments {
   constructor(private readonly http: HttpClient) {}
@@ -15,11 +17,11 @@ export class InboxComments {
 
   listAll(
     query?: Omit<QueryParams<'listInboxComments'>, 'cursor'>,
-    options?: RequestOptions,
+    options?: RequestOptions
   ): AsyncGenerator<Listed<'listInboxComments', 'comments'>> {
     return paginate.byCursor(
       (cursor) => this.list({ ...query, cursor }, options),
-      (page) => page.comments,
+      (page) => page.comments
     );
   }
 
@@ -51,10 +53,7 @@ export class InboxComments {
     return this.http.delete(`/inbox/comments/${segment(id)}/like`, options);
   }
 
-  updateStatus(
-    body: RequestBody<'updateInboxCommentsStatus'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'updateInboxCommentsStatus'>> {
+  updateStatus(body: RequestBody<'updateInboxCommentsStatus'>, options?: RequestOptions): Promise<ResponseBody<'updateInboxCommentsStatus'>> {
     return this.http.post('/inbox/comments/status', body, options);
   }
 }
@@ -68,11 +67,11 @@ export class InboxMentions {
 
   listAll(
     query?: Omit<QueryParams<'listInboxMentions'>, 'cursor'>,
-    options?: RequestOptions,
+    options?: RequestOptions
   ): AsyncGenerator<Listed<'listInboxMentions', 'mentions'>> {
     return paginate.byCursor(
       (cursor) => this.list({ ...query, cursor }, options),
-      (page) => page.mentions,
+      (page) => page.mentions
     );
   }
 
@@ -80,10 +79,7 @@ export class InboxMentions {
     return this.http.post(`/inbox/mentions/${segment(id)}/reply`, body, options);
   }
 
-  updateStatus(
-    body: RequestBody<'updateInboxMentionsStatus'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'updateInboxMentionsStatus'>> {
+  updateStatus(body: RequestBody<'updateInboxMentionsStatus'>, options?: RequestOptions): Promise<ResponseBody<'updateInboxMentionsStatus'>> {
     return this.http.post('/inbox/mentions/status', body, options);
   }
 }
@@ -91,20 +87,17 @@ export class InboxMentions {
 export class InboxConversations {
   constructor(private readonly http: HttpClient) {}
 
-  list(
-    query?: QueryParams<'listInboxConversations'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'listInboxConversations'>> {
+  list(query?: QueryParams<'listInboxConversations'>, options?: RequestOptions): Promise<ResponseBody<'listInboxConversations'>> {
     return this.http.get('/inbox/conversations', query, options);
   }
 
   listAll(
     query?: Omit<QueryParams<'listInboxConversations'>, 'cursor'>,
-    options?: RequestOptions,
+    options?: RequestOptions
   ): AsyncGenerator<Listed<'listInboxConversations', 'conversations'>> {
     return paginate.byCursor(
       (cursor) => this.list({ ...query, cursor }, options),
-      (page) => page.conversations,
+      (page) => page.conversations
     );
   }
 
@@ -122,7 +115,7 @@ export class InboxConversations {
 
   updateStatus(
     body: RequestBody<'updateInboxConversationsStatus'>,
-    options?: RequestOptions,
+    options?: RequestOptions
   ): Promise<ResponseBody<'updateInboxConversationsStatus'>> {
     return this.http.post('/inbox/conversations/status', body, options);
   }
@@ -135,13 +128,10 @@ export class InboxReviews {
     return this.http.get('/inbox/reviews', query, options);
   }
 
-  listAll(
-    query?: Omit<QueryParams<'listInboxReviews'>, 'cursor'>,
-    options?: RequestOptions,
-  ): AsyncGenerator<Listed<'listInboxReviews', 'reviews'>> {
+  listAll(query?: Omit<QueryParams<'listInboxReviews'>, 'cursor'>, options?: RequestOptions): AsyncGenerator<Listed<'listInboxReviews', 'reviews'>> {
     return paginate.byCursor(
       (cursor) => this.list({ ...query, cursor }, options),
-      (page) => page.reviews,
+      (page) => page.reviews
     );
   }
 
@@ -153,10 +143,7 @@ export class InboxReviews {
     return this.http.delete(`/inbox/reviews/${segment(id)}/reply`, options);
   }
 
-  updateStatus(
-    body: RequestBody<'updateInboxReviewsStatus'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'updateInboxReviewsStatus'>> {
+  updateStatus(body: RequestBody<'updateInboxReviewsStatus'>, options?: RequestOptions): Promise<ResponseBody<'updateInboxReviewsStatus'>> {
     return this.http.post('/inbox/reviews/status', body, options);
   }
 }

@@ -11,16 +11,13 @@ export class Analytics {
     return this.http.get('/analytics/overview', query, options);
   }
 
-  timeseries(
-    query: QueryParams<'getAnalyticsTimeseries'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'getAnalyticsTimeseries'>> {
+  timeseries(query: QueryParams<'getAnalyticsTimeseries'>, options?: RequestOptions): Promise<ResponseBody<'getAnalyticsTimeseries'>> {
     return this.http.get('/analytics/timeseries', query, options);
   }
 
   platformBreakdown(
     query: QueryParams<'getAnalyticsPlatformBreakdown'>,
-    options?: RequestOptions,
+    options?: RequestOptions
   ): Promise<ResponseBody<'getAnalyticsPlatformBreakdown'>> {
     return this.http.get('/analytics/platform-breakdown', query, options);
   }
@@ -32,7 +29,7 @@ export class Analytics {
   postsAll(query: Omit<QueryParams<'listPostAnalytics'>, 'page'>, options?: RequestOptions): AsyncGenerator<ListedPostAnalytics> {
     return paginate.byPage(
       (page) => this.posts({ ...query, page }, options),
-      (page) => page.posts,
+      (page) => page.posts
     );
   }
 
@@ -40,10 +37,7 @@ export class Analytics {
     return this.http.get('/analytics/top-posts', query, options);
   }
 
-  discoveredPosts(
-    query: QueryParams<'listDiscoveredPosts'>,
-    options?: RequestOptions,
-  ): Promise<ResponseBody<'listDiscoveredPosts'>> {
+  discoveredPosts(query: QueryParams<'listDiscoveredPosts'>, options?: RequestOptions): Promise<ResponseBody<'listDiscoveredPosts'>> {
     return this.http.get('/analytics/discovered-posts', query, options);
   }
 

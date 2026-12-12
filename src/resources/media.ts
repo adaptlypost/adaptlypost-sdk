@@ -23,10 +23,8 @@ export class Media {
 
   async upload(files: FileToUpload | FileToUpload[], options?: RequestOptions): Promise<UploadedFile[]> {
     const list = Array.isArray(files) ? files : [files];
-    const { urls = [] } = await this.getUploadUrls(
-      { files: list.map(({ fileName, mimeType }) => ({ fileName, mimeType })) },
-      options,
-    );
+    // oxlint-disable-next-line typescript/no-useless-default-assignment -- responses are not validated at runtime
+    const { urls = [] } = await this.getUploadUrls({ files: list.map(({ fileName, mimeType }) => ({ fileName, mimeType })) }, options);
     return Promise.all(
       list.map(async (file, index) => {
         const target = urls[index];
@@ -35,7 +33,7 @@ export class Media {
         }
         await this.http.putFile(target.uploadUrl, file.data, file.mimeType, options?.signal);
         return { fileName: file.fileName, publicUrl: target.publicUrl, key: target.key };
-      }),
+      })
     );
   }
 }

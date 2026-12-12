@@ -55,8 +55,7 @@ interface HttpRequest {
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-const envApiKey = (): string | undefined =>
-  typeof process === 'undefined' ? undefined : process.env['ADAPTLYPOST_API_KEY'];
+const envApiKey = (): string | undefined => (typeof process === 'undefined' ? undefined : process.env['ADAPTLYPOST_API_KEY']);
 
 export const resolveClientOptions = (options: ClientOptions): ResolvedClientOptions => {
   const apiKey = options.apiKey ?? envApiKey();
@@ -109,8 +108,7 @@ const parseBody = async (response: Response): Promise<unknown> => {
   }
 };
 
-const isAbort = (error: unknown): boolean =>
-  error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
+const isAbort = (error: unknown): boolean => error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
 
 export class HttpClient {
   constructor(readonly config: ResolvedClientOptions) {}
@@ -191,10 +189,9 @@ export class HttpClient {
         if (options.signal?.aborted) throw error;
         const failure = timeout.aborted
           ? new APITimeoutError(`${method} ${path} timed out after ${timeoutMs}ms`, { cause: error })
-          : new APIConnectionError(
-              `Could not reach ${url}: ${error instanceof Error && !isAbort(error) ? error.message : String(error)}`,
-              { cause: error },
-            );
+          : new APIConnectionError(`Could not reach ${url}: ${error instanceof Error && !isAbort(error) ? error.message : String(error)}`, {
+              cause: error,
+            });
         if (!idempotent || !canRetry) throw failure;
         await this.config.sleep(backoffDelay(attempt));
         continue;
@@ -209,8 +206,7 @@ export class HttpClient {
         method,
         path,
       });
-      const retryable =
-        response.status === 429 || (idempotent && RETRYABLE_SERVER_STATUSES.has(response.status));
+      const retryable = response.status === 429 || (idempotent && RETRYABLE_SERVER_STATUSES.has(response.status));
       if (!retryable || !canRetry) throw failure;
 
       const delay = parseRetryAfter(response.headers.get('retry-after'), Date.now()) ?? backoffDelay(attempt);
