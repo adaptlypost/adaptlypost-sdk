@@ -20,6 +20,7 @@
   "license": "MIT",
   "author": "AdaptlyPost <support@adaptlypost.com> (https://adaptlypost.com)",
   "type": "module",
+  "packageManager": "pnpm@12.26.0",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -58,7 +59,7 @@
     "format": "bun fmt",
     "check-format": "bun fmt --check",
     "test": "vitest run",
-    "prepack": "npm run build"
+    "prepack": "pnpm build"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

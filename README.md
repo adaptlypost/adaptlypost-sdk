@@ -318,10 +318,10 @@ type CreatedPost = ResponseBody<'createPost'>;
 
 ## Development
 
-`npm run generate` downloads the OpenAPI document from production and rewrites `src/generated/openapi.ts`. Run it when the API changes, then `npm run typecheck` shows every method the change affects.
+`pnpm generate` downloads the OpenAPI document from production and rewrites `src/generated/openapi.ts`. Run it when the API changes, then `pnpm typecheck` shows every method the change affects.
 
 ```sh
-npm run generate && npm run typecheck && npm test && npm run build
+pnpm generate && pnpm typecheck && pnpm test && pnpm build
 ```
 
 ## Releasing
