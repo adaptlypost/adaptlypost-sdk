@@ -247,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Create a post (immediate, scheduled, or draft)
-         * @description A draft (`saveAsDraft: true`) needs only `posts.draft`. A post with a future `scheduledAt` or a `queueId` also needs `posts.schedule`, and a post that publishes now also needs `posts.publish`; without it the call answers 403 `permission_denied`. Requires the `posts.draft` permission.
+         * @description A draft (`saveAsDraft: true`) needs only `posts.draft`. A post with a future `scheduledAt` or a `queueId` also needs `posts.schedule`, and a post that publishes now also needs `posts.publish`; without it the call answers 403 `permission_denied`. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. A second account of one of them is refused with a 400 `DUPLICATE_PLATFORM_ACCOUNT`, and an account listed twice with a 400 `ACCOUNT_LISTED_TWICE`. Requires the `posts.draft` permission.
          */
         post: operations["createPost"];
         delete?: never;
@@ -307,7 +307,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk schedule up to 100 posts
-         * @description Every item needs `scheduledAt`, unless the batch names a posting queue in `queueId`: then each post takes the next free time of the queue, in request order, and `scheduledAt` is ignored. A batch without `queueId` that has an item without `scheduledAt` answers 400 and creates nothing. Each failed item is reported in `results` with its `errorMessage`. Requires the `posts.schedule` permission.
+         * @description Every item needs `scheduledAt`, unless the batch names a posting queue in `queueId`: then each post takes the next free time of the queue, in request order, and `scheduledAt` is ignored. A batch without `queueId` that has an item without `scheduledAt` answers 400 and creates nothing. Each failed item is reported in `results` with its `errorMessage`. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. An item with a second account of one of them, or with an account listed twice, fails alone: the call still answers 201, and that item's `results` row has `success: false` and an `errorMessage` naming the platform. Requires the `posts.schedule` permission.
          */
         post: operations["bulkSchedulePosts"];
         delete?: never;
@@ -339,7 +339,7 @@ export interface paths {
         head?: never;
         /**
          * Update a draft, scheduled or failed post
-         * @description A post that failed on every platform becomes a draft again, with its platforms back to pending. Publish or schedule it with POST /social-posts/{id}/publish. A post that published on some platforms and failed on others cannot be edited. Sent without `platforms`, a platform config such as `pinterestConfigs`, `tiktokConfigs` or `youtubeConfigs` changes only the fields it names on that account of the post and keeps every other field and every other platform, and so does `twitterKeepLinks`. A `connectionId` (a `pageId` for `facebookConfigs`) the post does not publish to is refused with a 400 named after the platform, such as `PINTEREST_CONFIG_NOT_ON_POST` or `YOUTUBE_CONFIG_NOT_ON_POST`. Sending `platforms` rebuilds the post's accounts from the request alone, so it must carry every connection id and config to keep. Requires the `posts.draft` permission.
+         * @description A post that failed on every platform becomes a draft again, with its platforms back to pending. Publish or schedule it with POST /social-posts/{id}/publish. A post that published on some platforms and failed on others cannot be edited. Sent without `platforms`, a platform config such as `pinterestConfigs`, `tiktokConfigs` or `youtubeConfigs` changes only the fields it names on that account of the post and keeps every other field and every other platform, and so does `twitterKeepLinks`. A `connectionId` (a `pageId` for `facebookConfigs`) the post does not publish to is refused with a 400 named after the platform, such as `PINTEREST_CONFIG_NOT_ON_POST` or `YOUTUBE_CONFIG_NOT_ON_POST`. Sending `platforms` rebuilds the post's accounts from the request alone, so it must carry every connection id and config to keep. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. A second account of one of them is refused with a 400 `DUPLICATE_PLATFORM_ACCOUNT`, and an account listed twice with a 400 `ACCOUNT_LISTED_TWICE`. Requires the `posts.draft` permission.
          */
         patch: operations["updatePost"];
         trace?: never;
