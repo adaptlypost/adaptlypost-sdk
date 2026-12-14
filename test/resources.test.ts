@@ -1,4 +1,5 @@
-import { AdaptlyPost, ConflictError } from '../src/index.js';
+import { AdaptlyPost, BadRequestError, ConflictError } from '../src/index.js';
+import type { CreatePostRequest } from '../src/index.js';
 import { fakeFetch, json, noSleep } from './fake-fetch.js';
 
 const client = (fetch: typeof globalThis.fetch) => new AdaptlyPost({ apiKey: 'adaptly_test', fetch, sleep: noSleep });
@@ -247,6 +248,31 @@ describe('manual channels', () => {
     expect(calls[0]?.method).toBe('POST');
     expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-posts/post-1/platforms/pp%2F1/mark-posted');
     expect(calls[0]?.body).toEqual({ postUrl: 'https://example.substack.com/p/launch' });
+  });
+});
+
+describe('snapchat', () => {
+  it('sends a Spotlight once and surfaces a post without a video as a bad request with its code', async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      json(400, { statusCode: 400, code: 'SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED', message: 'A Spotlight needs a video' })
+    );
+    const body: CreatePostRequest = {
+      text: 'Launch day',
+      contentType: 'IMAGE',
+      timezone: 'UTC',
+      mediaUrls: ['https://cdn.example.com/launch.jpg'],
+      platforms: ['SNAPCHAT'],
+      snapchatConnectionIds: ['snap-1'],
+      snapchatConfigs: [{ connectionId: 'snap-1', postType: 'SPOTLIGHT' }],
+    };
+
+    const creating = client(fetch).posts.create(body);
+
+    await expect(creating).rejects.toMatchObject({ constructor: BadRequestError, status: 400, code: 'SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.method).toBe('POST');
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-posts');
+    expect(calls[0]?.body).toEqual(body);
   });
 });
 

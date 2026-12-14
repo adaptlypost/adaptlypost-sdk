@@ -43,6 +43,18 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
       },
     ],
   });
+  await adaptly.posts.create({
+    text: 'Behind the scenes of launch day',
+    contentType: 'VIDEO',
+    timezone: 'UTC',
+    mediaUrls: ['https://cdn.example.com/launch.mp4'],
+    platforms: ['SNAPCHAT'],
+    snapchatConnectionIds: ['<snapchat account id>', '<second snapchat account id>'],
+    snapchatConfigs: [
+      { connectionId: '<snapchat account id>', postType: 'SPOTLIGHT' },
+      { connectionId: '<second snapchat account id>', storyDuration: 'ONE_WEEK' },
+    ],
+  });
   const { postingQueues } = await adaptly.postingQueues.list();
   await adaptly.posts.create({
     text: 'Tip of the week',

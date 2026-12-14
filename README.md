@@ -101,6 +101,25 @@ await adaptly.posts.create({
 
 `accounts.redditSubreddits` lists the subreddits an account can post to, with what each allows and its flairs. Each Reddit account needs a `redditConfigs` entry with `subreddit` (the name without `r/`) and `title` (up to 300 characters), and a subreddit with `isFlairRequired` also needs a `flairId`. `link` adds a public URL and `nsfw` marks the post NSFW. A post that is not a draft is refused with a `BadRequestError` whose `code` is `REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED` or `REDDIT_LINK_NOT_PUBLIC`.
 
+### Snapchat
+
+```ts
+await adaptly.posts.create({
+  text: 'Behind the scenes of launch day',
+  contentType: 'VIDEO',
+  timezone: 'UTC',
+  mediaUrls: ['https://cdn.example.com/launch.mp4'],
+  platforms: ['SNAPCHAT'],
+  snapchatConnectionIds: ['<snapchat account id>', '<second snapchat account id>'],
+  snapchatConfigs: [
+    { connectionId: '<snapchat account id>', postType: 'SPOTLIGHT' },
+    { connectionId: '<second snapchat account id>', storyDuration: 'ONE_WEEK' },
+  ],
+});
+```
+
+Posts go to the account's Snapchat Public Profile. A post takes exactly one `IMAGE` or one `VIDEO`, with no carousels or text-only posts. An image is a JPEG or PNG up to 100 MB, and a video is an MP4 up to 400 MB, 5 seconds to 5 minutes long. An account with no `snapchatConfigs` entry posts a Public Story that stays up for one day. `storyDuration` sets how long a story stays up: `ONE_DAY`, `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`. Snapchat drops the text of a story. `postType: 'SPOTLIGHT'` posts the video to Spotlight with the post text, up to 160 characters, as its description. Snapchat reviews a Spotlight before it goes live. A Spotlight on a post without a video throws a `BadRequestError` whose `code` is `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`. The same request fails again, so switch that account to `STORY` or attach a video. A post returns `snapchatPostType` and `snapchatStoryDuration` on its Snapchat platforms. Snapchat has no analytics, so an analytics filter on `SNAPCHAT` returns nothing.
+
 ### Posting queues
 
 ```ts

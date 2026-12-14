@@ -1700,7 +1700,7 @@ export interface components {
          * @description Holds the caption to this platform's character limit
          * @enum {string}
          */
-        CaptionPlatform: "TWITTER" | "BLUESKY" | "MASTODON" | "THREADS" | "PINTEREST" | "INSTAGRAM" | "TIKTOK" | "LINKEDIN" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "REDDIT";
+        CaptionPlatform: "TWITTER" | "BLUESKY" | "MASTODON" | "THREADS" | "PINTEREST" | "INSTAGRAM" | "TIKTOK" | "LINKEDIN" | "YOUTUBE" | "FACEBOOK" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "REDDIT" | "SNAPCHAT";
         /**
          * @description The image comes back at exactly this ratio: 1:1 is 1024x1024, 3:2 is 1536x1024, 2:3 is 1024x1536, 5:4 is 1280x1024, 4:5 is 1024x1280, 16:9 is 1536x864, 9:16 is 864x1536, 21:9 is 1792x768 and 9:21 is 768x1792. With your own Google key Google picks the pixel size, and 9:21 comes back as 9:16
          * @default 1:1
@@ -1723,6 +1723,11 @@ export interface components {
             /** @description What the caption should say or be about */
             prompt: string;
             platform?: components["schemas"]["CaptionPlatform"];
+            /**
+             * @description Write the caption with the workspace's brand kit. The model gets the brand name, what the brand does, its audience and its voice. It is told not to use the kit's words to avoid, and when a caption still uses one, we ask for one rewrite. It may add up to 3 of the kit's hashtags on platforms that use hashtags, and adds the kit's website only when the prompt asks for a link. Does nothing when the workspace has no brand kit. Send `false` to write without it
+             * @default true
+             */
+            useBrandKit?: boolean;
         };
         RefineCaptionRequest: {
             /** @description How the caption should change */
@@ -1732,6 +1737,11 @@ export interface components {
             originalText: string;
             /** @description A partly written caption to continue from */
             partialText?: string;
+            /**
+             * @description Write the caption with the workspace's brand kit. The model gets the brand name, what the brand does, its audience and its voice. It is told not to use the kit's words to avoid, and when a caption still uses one, we ask for one rewrite. It may add up to 3 of the kit's hashtags on platforms that use hashtags, and adds the kit's website only when the prompt asks for a link. Does nothing when the workspace has no brand kit. Send `false` to write without it
+             * @default true
+             */
+            useBrandKit?: boolean;
         };
         CaptionResponse: {
             caption: string;
@@ -1748,6 +1758,11 @@ export interface components {
             sessionId?: string;
             /** @description Public image URLs to steer the result */
             referenceImages?: string[];
+            /**
+             * @description Steer the image with the workspace's brand kit. The kit's colours go in as accents where they fit, and the model does not recolour the scene to match them. The kit's image guidelines go in too. Does nothing when the workspace has no brand kit. Send `false` to leave the kit out
+             * @default true
+             */
+            useBrandStyle?: boolean;
         };
         GenerateImageResponse: {
             jobId: string;
@@ -1786,7 +1801,7 @@ export interface components {
             createdAt: string;
         };
         /** @enum {string} */
-        PlatformType: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT";
+        PlatformType: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT";
         /**
          * @description `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on BLUESKY and MASTODON, 5 on PINTEREST, 10 on INSTAGRAM, FACEBOOK, THREADS and TELEGRAM, 20 on TWITTER, LINKEDIN and WORDPRESS, 30 on TUMBLR and 35 on TIKTOK. A TIKTOK carousel takes JPEG or WebP photos only. INSTAGRAM and THREADS accept images and videos in the same carousel; every other platform takes images only, and YOUTUBE has no carousel. `DOCUMENT` publishes one PDF, PPT, PPTX, DOC or DOCX file (max 100 MB, 300 pages) as a LinkedIn document post, and is LinkedIn only: any other platform in the same request is rejected with a 400
          * @enum {string}
@@ -2498,6 +2513,22 @@ export interface components {
              */
             nsfw?: boolean;
         };
+        SnapchatPostConfig: {
+            /** @description The Snapchat account `id` from /social-accounts */
+            connectionId: string;
+            /**
+             * @description `STORY` (default) posts a Public Story. `SPOTLIGHT` posts the video to Spotlight with the post text as its description; Snapchat reviews a Spotlight before it goes live
+             * @default STORY
+             * @enum {string}
+             */
+            postType?: "STORY" | "SPOTLIGHT";
+            /**
+             * @description How long a story stays up. Ignored for a Spotlight
+             * @default ONE_DAY
+             * @enum {string}
+             */
+            storyDuration?: "ONE_DAY" | "TWO_DAYS" | "THREE_DAYS" | "ONE_WEEK";
+        };
         RedditSubreddit: {
             /** @description Pass as `redditConfigs[].subreddit` */
             name: string;
@@ -2643,6 +2674,8 @@ export interface components {
             telegramConnectionIds?: string[];
             /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `title`, and a `subreddit` unless its `target` is `PROFILE`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
             redditConnectionIds?: string[];
+            /** @description Snapchat Public Profiles to post to, by the account `id` from /social-accounts. A post takes one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB and 5 seconds to 5 minutes long). A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. A story carries no text. A Spotlight on an image post is refused with a 400 (`SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`) */
+            snapchatConnectionIds?: string[];
             /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
             manualChannelIds?: string[];
             /** @description Accounts of this post that a member posts to by hand instead of AdaptlyPost calling the platform, by the same account `id` used in the `*ConnectionIds` lists (for Facebook, the account `id` in `pageIds`). Their platform entries behave like a manual channel: `publishManually: true`, `AWAITING_MANUAL` at the post time, the `post.manual_due` webhook, then `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. An id the post does not go to is ignored. On an update the list is read only when `platforms` is sent, and replaces the stored flags */
@@ -2666,6 +2699,8 @@ export interface components {
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
             /** @description Reddit per-account options: where the post goes (a subreddit or the account's own profile), a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with a `title`, and a `subreddit` unless `target` is `PROFILE` */
             redditConfigs?: components["schemas"]["RedditPostConfig"][];
+            /** @description Snapchat per-profile options: a Public Story (default) or a Spotlight, and how long a story stays up. `connectionId` must match an entry in `snapchatConnectionIds`. A profile with no entry posts a story that stays up for one day */
+            snapchatConfigs?: components["schemas"]["SnapchatPostConfig"][];
             linkedinConfigs?: components["schemas"]["LinkedInPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
@@ -2944,6 +2979,8 @@ export interface components {
             telegramConnectionIds?: string[];
             /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `title`, and a `subreddit` unless its `target` is `PROFILE`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
             redditConnectionIds?: string[];
+            /** @description Snapchat Public Profiles to post to, by the account `id` from /social-accounts. A post takes one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB and 5 seconds to 5 minutes long). A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. A story carries no text. A Spotlight on an image post is refused with a 400 (`SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`) */
+            snapchatConnectionIds?: string[];
             /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
             manualChannelIds?: string[];
             /** @description Accounts of this post that a member posts to by hand instead of AdaptlyPost calling the platform, by the same account `id` used in the `*ConnectionIds` lists (for Facebook, the account `id` in `pageIds`). Their platform entries behave like a manual channel: `publishManually: true`, `AWAITING_MANUAL` at the post time, the `post.manual_due` webhook, then `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. An id the post does not go to is ignored. On an update the list is read only when `platforms` is sent, and replaces the stored flags */
@@ -2967,6 +3004,8 @@ export interface components {
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
             /** @description Reddit per-account options: where the post goes (a subreddit or the account's own profile), a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with a `title`, and a `subreddit` unless `target` is `PROFILE` */
             redditConfigs?: components["schemas"]["RedditPostConfig"][];
+            /** @description Snapchat per-profile options: a Public Story (default) or a Spotlight, and how long a story stays up. `connectionId` must match an entry in `snapchatConnectionIds`. A profile with no entry posts a story that stays up for one day */
+            snapchatConfigs?: components["schemas"]["SnapchatPostConfig"][];
             linkedinConfigs?: components["schemas"]["LinkedInPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
@@ -3018,6 +3057,8 @@ export interface components {
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
             /** @description Reddit per-account options: where the post goes (a subreddit or the account's own profile), a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with a `title`, and a `subreddit` unless `target` is `PROFILE` */
             redditConfigs?: components["schemas"]["RedditPostConfig"][];
+            /** @description Snapchat per-profile options: a Public Story (default) or a Spotlight, and how long a story stays up. `connectionId` must match an entry in `snapchatConnectionIds`. A profile with no entry posts a story that stays up for one day */
+            snapchatConfigs?: components["schemas"]["SnapchatPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
         };
@@ -3048,6 +3089,8 @@ export interface components {
             telegramConnectionIds?: string[];
             /** @description Reddit accounts to post to, by the account `id` from /social-accounts. Each one needs an entry in `redditConfigs` with a `title`, and a `subreddit` unless its `target` is `PROFILE`, or a post that is not a draft is refused with a 400 (`REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED`). A post takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. List the subreddits an account can post to, with their flairs, through `GET /social-accounts/{id}/reddit-subreddits` */
             redditConnectionIds?: string[];
+            /** @description Snapchat Public Profiles to post to, by the account `id` from /social-accounts. A post takes one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB and 5 seconds to 5 minutes long). A Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. A story carries no text. A Spotlight on an image post is refused with a 400 (`SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`) */
+            snapchatConnectionIds?: string[];
             /** @description Manual channels ("Post it myself") to plan the post for, by the `id` of a MANUAL account from /social-accounts; send `MANUAL` in `platforms` too, or pass the ids in `accountIds`. AdaptlyPost sends nothing to a platform for them: at the post's time the platform entry turns `AWAITING_MANUAL` (and the post `AWAITING_MANUAL` while any entry waits), the opt-in `post.manual_due` webhook fires and the members get a reminder. Post it yourself, then call `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. On an update the list is read only when `platforms` is sent */
             manualChannelIds?: string[];
             /** @description Accounts of this post that a member posts to by hand instead of AdaptlyPost calling the platform, by the same account `id` used in the `*ConnectionIds` lists (for Facebook, the account `id` in `pageIds`). Their platform entries behave like a manual channel: `publishManually: true`, `AWAITING_MANUAL` at the post time, the `post.manual_due` webhook, then `POST /social-posts/{id}/platforms/{platformId}/mark-posted`. An id the post does not go to is ignored. On an update the list is read only when `platforms` is sent, and replaces the stored flags */
@@ -3069,6 +3112,8 @@ export interface components {
             wordpressConfigs?: components["schemas"]["WordPressPostConfig"][];
             /** @description Reddit per-account options: where the post goes (a subreddit or the account's own profile), a title, a flair, a link and the NSFW mark. `connectionId` must match an entry in `redditConnectionIds`, and every Reddit account of a post that is not a draft needs an entry with a `title`, and a `subreddit` unless `target` is `PROFILE` */
             redditConfigs?: components["schemas"]["RedditPostConfig"][];
+            /** @description Snapchat per-profile options: a Public Story (default) or a Spotlight, and how long a story stays up. `connectionId` must match an entry in `snapchatConnectionIds`. A profile with no entry posts a story that stays up for one day */
+            snapchatConfigs?: components["schemas"]["SnapchatPostConfig"][];
             /** @description X per-account options. `connectionId` must match an entry in `twitterConnectionIds` */
             twitterConfigs?: components["schemas"]["TwitterPostConfig"][];
         };
@@ -3322,6 +3367,10 @@ export interface components {
             redditFlairId?: string;
             redditLink?: string;
             redditNsfw?: boolean;
+            /** @enum {string} */
+            snapchatPostType?: "STORY" | "SPOTLIGHT";
+            /** @enum {string} */
+            snapchatStoryDuration?: "ONE_DAY" | "TWO_DAYS" | "THREE_DAYS" | "ONE_WEEK";
             /** @description True for a manual channel and for an account in `publishManuallyAccountIds`: AdaptlyPost calls no platform, the entry turns `AWAITING_MANUAL` at the post time, and `POST /social-posts/{id}/platforms/{platformId}/mark-posted` marks it published */
             publishManually?: boolean;
         };
@@ -3435,7 +3484,7 @@ export interface components {
              */
             visibility?: "PUBLIC" | "PRIVATE";
             /** @description Platforms the client can pick. Omit or send [] for every platform */
-            allowedPlatforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
+            allowedPlatforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
             /** @description Accounts the link can connect in total. Reconnecting an account it already connected does not count again */
             maxAccounts?: number;
             /**
@@ -4622,7 +4671,7 @@ export interface operations {
                 /** @description Filter by status */
                 statuses?: ("DRAFT" | "SCHEDULED" | "PENDING" | "PUBLISHING" | "AWAITING_MANUAL" | "COMPLETED" | "PARTIAL_FAILURE" | "FAILED")[];
                 /** @description Posts targeting any of these platforms */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                 /** @description Posts carrying any of these labels */
                 labelIds?: string[];
                 startDate?: string;
@@ -7508,14 +7557,14 @@ export interface operations {
                         name: string | null;
                         /** @enum {string} */
                         visibility: "PUBLIC" | "PRIVATE";
-                        allowedPlatforms: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
+                        allowedPlatforms: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                         maxAccounts: number | null;
                         /** Format: uri */
                         returnUrl: string | null;
                         /** @description One URL per platform the link offers that connects through the network's own consent screen. Bluesky and Telegram are left out: they connect on the link page. Add `server` to the Mastodon URL and `site` to the WordPress URL; add `via=facebook` to the Instagram URL to connect an Instagram account through its Facebook Page */
                         startUrls: {
                             /** @enum {string} */
-                            platform: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT";
+                            platform: "FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT";
                             /** Format: uri */
                             url: string;
                         }[];
@@ -9790,7 +9839,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
             };
@@ -9858,7 +9907,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 granularity?: "DAILY" | "WEEKLY" | "MONTHLY";
@@ -9997,7 +10046,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
@@ -10074,7 +10123,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
@@ -10146,7 +10195,7 @@ export interface operations {
                 /** @description End of the reporting window (ISO 8601). Must not be earlier than `from`. Each post reports its numbers as of `to`, or its first measurement after `to` when it was first measured later */
                 to: string;
                 /** @description Restrict to these platforms. Omit for every platform with analytics. MASTODON, TELEGRAM, TUMBLR and WORDPRESS have no analytics and are ignored */
-                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT")[];
+                platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
                 limit?: number;
