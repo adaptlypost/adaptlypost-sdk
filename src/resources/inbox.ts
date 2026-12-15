@@ -25,8 +25,8 @@ export class InboxComments {
     );
   }
 
-  get(id: string, options?: RequestOptions): Promise<ResponseBody<'getInboxComment'>> {
-    return this.http.get(`/inbox/comments/${segment(id)}`, undefined, options);
+  get(id: string, { includePostVideo, ...options }: RequestOptions & QueryParams<'getInboxComment'> = {}): Promise<ResponseBody<'getInboxComment'>> {
+    return this.http.get(`/inbox/comments/${segment(id)}`, { includePostVideo }, options);
   }
 
   delete(id: string, options?: RequestOptions): Promise<ResponseBody<'deleteInboxComment'>> {

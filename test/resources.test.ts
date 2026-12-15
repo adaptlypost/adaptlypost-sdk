@@ -32,6 +32,22 @@ describe('listAll', () => {
   });
 });
 
+describe('inbox.comments.get', () => {
+  it('asks for the post video only when told to', async () => {
+    const { fetch, calls } = fakeFetch(
+      () => json(200, { comment: { id: 'c1' }, parent: null, replies: [] }),
+      () => json(200, { comment: { id: 'c1', postVideoUrl: 'https://video.example.com/reel.mp4' }, parent: null, replies: [] })
+    );
+    const { comments } = client(fetch).inbox;
+
+    await comments.get('c1');
+    const thread = await comments.get('c1', { includePostVideo: true });
+
+    expect(calls.map((call) => call.url.search)).toEqual(['', '?includePostVideo=true']);
+    expect(thread.comment.postVideoUrl).toBe('https://video.example.com/reel.mp4');
+  });
+});
+
 describe('media.upload', () => {
   it('asks for upload URLs, puts the bytes and returns the public URL', async () => {
     const { fetch, calls } = fakeFetch(

@@ -232,6 +232,19 @@ await adaptly.accounts.move('<account id>', { workspaceId: '<target workspace id
 
 The account takes its analytics, inbox, drafts and scheduled posts along. A post shared with accounts that stay is split in two. Recurring posts and RSS feeds keep running without it. Both calls need `accounts.manage` and a key created by an organization owner or admin. A full target workspace throws a `ConflictError` with `code` `workspace_connection_limit_reached`; the preview does not check that limit. Confirm the account and the target workspace with a person before you move it.
 
+## Inbox comments
+
+```ts
+for await (const comment of adaptly.inbox.comments.listAll({ platforms: ['INSTAGRAM', 'FACEBOOK'], statuses: ['UNREAD'] })) {
+  console.log(comment.postPublishedAt, comment.text);
+}
+
+const { comment } = await adaptly.inbox.comments.get('<comment id>', { includePostVideo: true });
+console.log(comment.postVideoUrl);
+```
+
+`postPublishedAt` is when the commented post was published. `includePostVideo` adds `postVideoUrl`, the video file of the commented Instagram or Facebook post. The URL expires, so download the video soon after the call. It is `null` when the post is not a single video and when Meta returns no URL, for example because of copyrighted audio. All comments on a post share the video, so one call per `platformPostId` is enough. The call can take up to 8 seconds longer.
+
 ## Workspaces and team
 
 ```ts

@@ -1053,7 +1053,7 @@ export interface paths {
         };
         /**
          * Get a comment with its thread
-         * @description The comment, the comment it answers (`parent`, null for a top-level comment) and the replies under it, oldest first, your own included. Requires the `inbox.read` permission.
+         * @description The comment, the comment it answers (`parent`, null for a top-level comment) and the replies under it, oldest first, your own included. Add `includePostVideo=true` to get the video file of the commented post as `comment.postVideoUrl`. Every comment on a post gets the same video, so one call per `platformPostId` is enough. Requires the `inbox.read` permission.
          */
         get: operations["getInboxComment"];
         put?: never;
@@ -1838,6 +1838,13 @@ export interface components {
             platformPostId: string;
             postText: string;
             postPermalink: string | null;
+            /**
+             * Format: date-time
+             * @description When the commented post was published on the platform
+             */
+            postPublishedAt: string;
+            /** @description URL of the video file of the commented Instagram or Facebook post. Present only on `comment` in GET /inbox/comments/{id}, when the request has `includePostVideo=true`. The URL comes from Meta and expires, so download the video soon after the call and ask again when you need a fresh URL. Null when the post is not a single video, so a photo, text, link or carousel post, and when the comment is on another platform. Also null when Meta returns no URL: the video has copyrighted audio, the post was deleted, the account lacks the permission or must be reconnected, or Meta did not answer in time */
+            postVideoUrl?: string | null;
             platformCommentId: string;
             /** @description Null for a top-level comment */
             parentPlatformCommentId: string | null;
@@ -2046,7 +2053,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        WorkspacePermission: "workspace.read" | "workspace.manage" | "posts.read" | "posts.draft" | "posts.others" | "posts.schedule" | "posts.publish" | "posts.delete" | "media.upload" | "accounts.read" | "accounts.manage" | "analytics.read" | "analytics.sync" | "inbox.read" | "inbox.reply" | "ai.generate" | "members.read" | "members.manage" | "tokens.own" | "tokens.manage" | "webhooks.read" | "webhooks.manage" | "signature.manage" | "labels.manage" | "brandkit.manage" | "flowsery.write" | "redreplier.write" | "claw.use";
+        WorkspacePermission: "workspace.read" | "workspace.manage" | "posts.read" | "posts.draft" | "posts.others" | "posts.schedule" | "posts.publish" | "posts.delete" | "posts.approve" | "media.upload" | "accounts.read" | "accounts.manage" | "analytics.read" | "analytics.sync" | "inbox.read" | "inbox.reply" | "ai.generate" | "members.read" | "members.manage" | "tokens.own" | "tokens.manage" | "webhooks.read" | "webhooks.manage" | "signature.manage" | "labels.manage" | "brandkit.manage" | "flowsery.write" | "redreplier.write" | "claw.use";
         PermissionDeniedError: {
             /** @enum {integer} */
             statusCode: 403;
@@ -2081,7 +2088,7 @@ export interface components {
                 key: string;
                 name: string;
             };
-            permissions: ("workspace.read" | "workspace.manage" | "posts.read" | "posts.draft" | "posts.others" | "posts.schedule" | "posts.publish" | "posts.delete" | "media.upload" | "accounts.read" | "accounts.manage" | "analytics.read" | "analytics.sync" | "inbox.read" | "inbox.reply" | "ai.generate" | "members.read" | "members.manage" | "tokens.own" | "tokens.manage" | "webhooks.read" | "webhooks.manage" | "signature.manage" | "labels.manage" | "brandkit.manage" | "flowsery.write" | "redreplier.write" | "claw.use")[];
+            permissions: ("workspace.read" | "workspace.manage" | "posts.read" | "posts.draft" | "posts.others" | "posts.schedule" | "posts.publish" | "posts.delete" | "posts.approve" | "media.upload" | "accounts.read" | "accounts.manage" | "analytics.read" | "analytics.sync" | "inbox.read" | "inbox.reply" | "ai.generate" | "members.read" | "members.manage" | "tokens.own" | "tokens.manage" | "webhooks.read" | "webhooks.manage" | "signature.manage" | "labels.manage" | "brandkit.manage" | "flowsery.write" | "redreplier.write" | "claw.use")[];
             isDefault: boolean;
             /** @description True for the workspace this call landed in */
             current: boolean;
@@ -7937,7 +7944,10 @@ export interface operations {
     };
     getInboxComment: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true to read the video URL of the commented post from Instagram or Facebook and return it as `comment.postVideoUrl`. It makes the call slower, by 8 seconds at most */
+                includePostVideo?: boolean;
+            };
             header?: {
                 /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
                 "X-Workspace-Id"?: string;
@@ -7961,6 +7971,15 @@ export interface operations {
                         parent: components["schemas"]["InboxComment"] | null;
                         replies: components["schemas"]["InboxComment"][];
                     };
+                };
+            };
+            /** @description Invalid query parameter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Invalid or missing API key */

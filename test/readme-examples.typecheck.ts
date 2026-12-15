@@ -107,6 +107,11 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
   const preview = await adaptly.accounts.movePreview('<account id>', { workspaceId: '<target workspace id>' });
   console.log(preview.movingPostCount, preview.splittingPostCount);
   await adaptly.accounts.move('<account id>', { workspaceId: '<target workspace id>' });
+  for await (const comment of adaptly.inbox.comments.listAll({ platforms: ['INSTAGRAM', 'FACEBOOK'], statuses: ['UNREAD'] })) {
+    console.log(comment.postPublishedAt, comment.text);
+  }
+  const thread = await adaptly.inbox.comments.get('<comment id>', { includePostVideo: true });
+  console.log(thread.comment.postVideoUrl);
   const workspace = await adaptly.workspaces.create({ name: 'Client B', connectionLimit: 10 });
   const invitation = await adaptly.invitations.send({
     email: 'ana@example.com',
