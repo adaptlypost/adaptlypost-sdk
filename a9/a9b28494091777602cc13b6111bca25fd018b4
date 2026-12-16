@@ -1,0 +1,23 @@
+README.md
+  s_609d18f27504f7::t_e48f5f4c1bf6ab 100-108,111
+package.json
+  s_609d18f27504f7::t_b4cf1fd43fa98c 3
+test/readme-examples.typecheck.ts
+  s_609d18f27504f7::t_e68f7cf3eb8a59 46-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a9a9b28494091777602cc13b6111bca25fd018b4",
+  "prompts": {},
+  "sessions": {
+    "s_609d18f27504f7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4a59d7a-e77e-486e-8654-245d576ee42f",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
