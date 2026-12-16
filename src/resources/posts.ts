@@ -76,4 +76,13 @@ export class Posts {
   ): Promise<ResponseBody<'markPostPlatformPosted'>> {
     return this.http.post(`/social-posts/${segment(id)}/platforms/${segment(platformId)}/mark-posted`, body, options);
   }
+
+  editPublished(
+    id: string,
+    platformId: string,
+    body: RequestBody<'editPublishedPost'>,
+    options?: RequestOptions
+  ): Promise<ResponseBody<'editPublishedPost'>> {
+    return this.http.patch(`/social-posts/${segment(id)}/platforms/${segment(platformId)}`, body, options);
+  }
 }

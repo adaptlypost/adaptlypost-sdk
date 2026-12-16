@@ -166,6 +166,26 @@ for (const entry of post.platforms.filter((platform) => platform.publishManually
 
 Manual channels are places AdaptlyPost can't post to, such as Substack. They are created in the app and show up in `accounts.list()` with platform `MANUAL`. Target them with `manualChannelIds` or `accountIds`. `publishManuallyAccountIds` turns connected accounts of the post into ones you post to by hand. When the post is due you get a reminder and the `post.manual_due` webhook fires. Once it is live, `posts.markPosted` takes the platform entry `id` from the post's `platforms` (or `platformId` from `posts.results`) and an optional `postUrl`, the live post's link. An entry that is not waiting throws a `BadRequestError` with `code` `manual_post_not_awaiting`.
 
+### Edit a published post
+
+```ts
+const live = await adaptly.posts.get('<post id>');
+const youtube = live.platforms.find((entry) => entry.editableFields.includes('TITLE'));
+if (youtube) {
+  await adaptly.posts.editPublished(live.id, youtube.id, {
+    text: 'New description',
+    title: 'New title',
+    tags: ['launch', 'demo'],
+  });
+}
+```
+
+`posts.editPublished` changes the text of one live post on the platform itself. It takes the platform entry `id` from the post's `platforms` (or `platformId` from `posts.results`) and at least one of `text`, `title` (1 to 100 characters, YouTube and Pinterest) and `tags` (up to 20, YouTube only; they replace every stored tag). Send only the fields in the entry's `editableFields`: `TEXT`, `TITLE` and `TAGS`. It is empty until the entry is `PUBLISHED` by AdaptlyPost, and always empty on platforms whose API cannot edit a published post. YouTube, Pinterest, LinkedIn, Google Business, Mastodon, Telegram and Facebook text and link posts can be edited. Media never changes. It returns the whole post with the new text.
+
+AdaptlyPost asks the platform first and stores the new text only once the platform accepts it, so a refusal leaves the stored post unchanged. `platformPostId` stays the same, so analytics, the inbox and comments keep their link. A YouTube edit spends 51 units of the channel's API quota. It needs the `posts.publish` permission (Admin and Editor), and a key that did not create the post also needs `posts.others`.
+
+Errors carry a `code`. `PostValidationError` means the new text breaks the platform's length rules. `BadRequestError`: `published_post_not_published`, `published_post_edit_unsupported` (the platform doesn't allow it), `published_post_field_unsupported` (drop the field), `published_post_edit_empty`, `published_post_account_disconnected` and `published_post_edit_reconnect_required` (reconnect the account), and `published_post_edit_refused` (`message` says why). `NotFoundError`: `published_post_not_found`. `ConflictError`: `published_post_gone`, the post no longer exists on the platform. `RateLimitError`: `published_post_edit_rate_limited`, retry later. `InternalServerError`: `published_post_edit_unavailable`, the platform did not answer. The SDK does not resend it, since the platform may still have applied the edit, so read the post before you try again.
+
 ### First comments with images
 
 ```ts

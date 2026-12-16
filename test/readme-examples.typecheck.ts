@@ -84,6 +84,15 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
   for (const entry of post.platforms.filter((platform) => platform.publishManually)) {
     await adaptly.posts.markPosted(post.id, entry.id, { postUrl: 'https://example.substack.com/p/december' });
   }
+  const live = await adaptly.posts.get('<post id>');
+  const youtube = live.platforms.find((entry) => entry.editableFields.includes('TITLE'));
+  if (youtube) {
+    await adaptly.posts.editPublished(live.id, youtube.id, {
+      text: 'New description',
+      title: 'New title',
+      tags: ['launch', 'demo'],
+    });
+  }
   await adaptly.posts.create({
     text: 'Launch day',
     contentType: 'TEXT',

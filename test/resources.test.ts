@@ -267,6 +267,29 @@ describe('manual channels', () => {
   });
 });
 
+describe('published post edits', () => {
+  it('patches the live entry with the new text, title and tags', async () => {
+    const { fetch, calls } = fakeFetch(() => json(200, { id: 'post-1', status: 'COMPLETED' }));
+
+    await client(fetch).posts.editPublished('post-1', 'pp/1', { text: 'New description', title: 'New title', tags: ['launch'] });
+
+    expect(calls[0]?.method).toBe('PATCH');
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-posts/post-1/platforms/pp%2F1');
+    expect(calls[0]?.body).toEqual({ text: 'New description', title: 'New title', tags: ['launch'] });
+  });
+
+  it('does not resend an edit the platform may have applied before it stopped answering', async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      json(502, { statusCode: 502, code: 'published_post_edit_unavailable', message: 'YouTube did not answer' })
+    );
+
+    const failure = client(fetch).posts.editPublished('post-1', 'pp-1', { text: 'New caption' });
+
+    await expect(failure).rejects.toMatchObject({ name: 'InternalServerError', code: 'published_post_edit_unavailable' });
+    expect(calls).toHaveLength(1);
+  });
+});
+
 describe('snapchat', () => {
   it('sends a Spotlight once and surfaces a post without a video as a bad request with its code', async () => {
     const { fetch, calls } = fakeFetch(() =>

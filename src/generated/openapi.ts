@@ -424,6 +424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/social-posts/{id}/platforms/{platformId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit the text of a published platform entry
+         * @description Changes the text of one live post on the platform itself: the caption or message, plus the title on YouTube and Pinterest and the tags on YouTube. Media never changes. Send only fields in the entry `editableFields` (from /results or the post). AdaptlyPost asks the platform first and stores the new text only once the platform accepts it, so a refusal leaves the stored post unchanged. The new text passes the same length rules as publishing. `platformPostId` stays the same, so analytics and the inbox keep their link. Needs `posts.publish`, and a key that did not create the post also needs `posts.others`. A YouTube edit spends 51 units of the channel quota. Requires the `posts.publish` permission.
+         */
+        patch: operations["editPublishedPost"];
+        trace?: never;
+    };
     "/social-posts/{id}/platforms/{platformId}/mark-posted": {
         parameters: {
             query?: never;
@@ -1998,7 +2018,7 @@ export interface components {
             statusCode?: number;
             message?: string | string[];
             error?: string;
-            /** @description Machine-readable reason. `permission_denied` (403) means the role is short of a permission, `subscription_required` (403) means the organization's plan is not active, `token_issuer_lost_access` (401) means the key is dead because its creator left the workspace, `oauth_account_not_found` (401) means the login behind an OAuth access token has no AdaptlyPost account, `insufficient_credits` (402) means the AI endpoints are out of credits for this user, `workspace_access_denied` (403) means the `X-Workspace-Id` header names a workspace the caller cannot act in, `post_validation_failed` (400) means the post was refused and `issues` lists why, `posting_queue_not_found` (404) means `queueId` names no posting queue of the workspace, `posting_queue_has_no_slots` (400) means the posting queue has no weekly time yet, `posting_queue_full` (400) means the posting queue has no free time in the next 12 months, `posting_queue_busy` (409) means another change to the workspace's posting queues was still saving, so retry in a few seconds, `manual_post_not_found` (404) means the post has no platform entry with that id, `manual_post_not_awaiting` (400) means the platform entry is not waiting to be posted by hand, `manual_post_url_refused` (400) means `postUrl` is not a public web address, `workspace_connection_limit_reached` (409) means the target workspace already holds as many social accounts as its connection limit allows, `linkedin_organization_query_invalid` (400) means the LinkedIn lookup query is not a company page URL or vanity name, `linkedin_organization_lookup_unavailable` (400) means no LinkedIn account of the workspace could run the lookup, so connect or reconnect one, `inbox_item_not_found` (404) means the inbox item is unknown or belongs to another workspace, `inbox_action_unsupported` (400) means the platform or the comment does not allow that action, `inbox_reconnect_required` (403) means the account must be reconnected in AdaptlyPost for this channel or action, `inbox_reply_invalid` (400) means the reply text is empty or too long, `inbox_messaging_window_closed` (400) means the 24-hour messaging window passed, `inbox_rate_limited` (429) means the platform rate limited the inbox, `inbox_platform_error` (503) means the platform failed */
+            /** @description Machine-readable reason. `permission_denied` (403) means the role is short of a permission, `subscription_required` (403) means the organization's plan is not active, `token_issuer_lost_access` (401) means the key is dead because its creator left the workspace, `oauth_account_not_found` (401) means the login behind an OAuth access token has no AdaptlyPost account, `insufficient_credits` (402) means the AI endpoints are out of credits for this user, `workspace_access_denied` (403) means the `X-Workspace-Id` header names a workspace the caller cannot act in, `post_validation_failed` (400) means the post was refused and `issues` lists why, `posting_queue_not_found` (404) means `queueId` names no posting queue of the workspace, `posting_queue_has_no_slots` (400) means the posting queue has no weekly time yet, `posting_queue_full` (400) means the posting queue has no free time in the next 12 months, `posting_queue_busy` (409) means another change to the workspace's posting queues was still saving, so retry in a few seconds, `manual_post_not_found` (404) means the post has no platform entry with that id, `manual_post_not_awaiting` (400) means the platform entry is not waiting to be posted by hand, `manual_post_url_refused` (400) means `postUrl` is not a public web address, `published_post_not_found` (404) means the post has no platform entry with that id, `published_post_not_published` (400) means the platform entry is not published by AdaptlyPost, `published_post_edit_unsupported` (400) means the platform's API cannot edit this published post, `published_post_field_unsupported` (400) means a field sent is not in the entry's `editableFields`, `published_post_edit_empty` (400) means the request sent no field to change, `published_post_account_disconnected` (400) means the account that published it is no longer connected, `published_post_edit_reconnect_required` (400) means the platform refused the stored login and the user must reconnect the account, `published_post_gone` (409) means the post no longer exists on the platform, `published_post_edit_rate_limited` (429) means the platform's rate limit or quota is used up, `published_post_edit_refused` (400) means the platform refused the new text, `published_post_edit_unavailable` (502) means the platform did not answer; try again later. In every case the stored post keeps its old text, `workspace_connection_limit_reached` (409) means the target workspace already holds as many social accounts as its connection limit allows, `linkedin_organization_query_invalid` (400) means the LinkedIn lookup query is not a company page URL or vanity name, `linkedin_organization_lookup_unavailable` (400) means no LinkedIn account of the workspace could run the lookup, so connect or reconnect one, `inbox_item_not_found` (404) means the inbox item is unknown or belongs to another workspace, `inbox_action_unsupported` (400) means the platform or the comment does not allow that action, `inbox_reconnect_required` (403) means the account must be reconnected in AdaptlyPost for this channel or action, `inbox_reply_invalid` (400) means the reply text is empty or too long, `inbox_messaging_window_closed` (400) means the 24-hour messaging window passed, `inbox_rate_limited` (429) means the platform rate limited the inbox, `inbox_platform_error` (503) means the platform failed */
             code?: string;
             /** @description Set with `code: post_validation_failed` */
             issues?: components["schemas"]["PostIssue"][];
@@ -2553,6 +2573,16 @@ export interface components {
                 text: string;
             }[];
         };
+        EditPublishedPostRequest: {
+            /** @description The new caption, message or description. It must fit the platform's limit, the same one publishing checks */
+            text?: string;
+            /** @description The new title, on YouTube and Pinterest only */
+            title?: string;
+            /** @description The new YouTube tags. They replace every stored tag; tags past 500 characters in total are dropped */
+            tags?: string[];
+        };
+        /** @enum {string} */
+        PublishedPostEditableField: "TEXT" | "TITLE" | "TAGS";
         MarkPostPlatformPostedRequest: {
             /**
              * Format: uri
@@ -3195,6 +3225,8 @@ export interface components {
             platformPostId?: string;
             /** @description Public link to the published post, set once the post is published. Instagram and Facebook stories expire after 24 hours, so for them it links to the profile or page that posted them */
             postUrl?: string;
+            /** @description What `PATCH /social-posts/{id}/platforms/{platformId}` can change on the live post right now: `TEXT` (caption, message or description), `TITLE` (YouTube and Pinterest) and `TAGS` (YouTube). Empty until the entry is `PUBLISHED` by AdaptlyPost, and always empty on platforms whose API cannot edit a published post. Platforms that can: FACEBOOK, LINKEDIN, PINTEREST, YOUTUBE, MASTODON, TELEGRAM, GOOGLE_BUSINESS; on Facebook only text and link posts */
+            editableFields: components["schemas"]["PublishedPostEditableField"][];
             errorMessage?: string;
             /** Format: date-time */
             publishedAt?: string;
@@ -5300,6 +5332,8 @@ export interface operations {
                             publishManually: boolean;
                             /** Format: date-time */
                             publishedAt?: string;
+                            /** @description What `PATCH /social-posts/{id}/platforms/{platformId}` can change on the live post right now: `TEXT` (caption, message or description), `TITLE` (YouTube and Pinterest) and `TAGS` (YouTube). Empty until the entry is `PUBLISHED` by AdaptlyPost, and always empty on platforms whose API cannot edit a published post. Platforms that can: FACEBOOK, LINKEDIN, PINTEREST, YOUTUBE, MASTODON, TELEGRAM, GOOGLE_BUSINESS; on Facebook only text and link posts */
+                            editableFields: components["schemas"]["PublishedPostEditableField"][];
                         }[];
                     };
                 };
@@ -5578,6 +5612,101 @@ export interface operations {
             };
             /** @description Rate limit exceeded */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    editPublishedPost: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path: {
+                /** @description Post ID */
+                id: string;
+                /** @description The platform entry `id` from `platforms` of the post, or `platformId` from /results */
+                platformId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditPublishedPostRequest"];
+            };
+        };
+        responses: {
+            /** @description The post with the entry's new text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Post"];
+                };
+            };
+            /** @description `post_validation_failed` when the new text breaks the platform's length rules, or `published_post_not_published`, `published_post_edit_unsupported`, `published_post_field_unsupported`, `published_post_edit_empty`, `published_post_account_disconnected`, `published_post_edit_reconnect_required` or `published_post_edit_refused` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `posts.publish` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description Post not found, or `published_post_not_found` when the post has no entry with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `published_post_gone` when the post no longer exists on the platform */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded, or `published_post_edit_rate_limited` when the platform's own limit or quota is used up */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `published_post_edit_unavailable` when the platform did not answer; try again later */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
