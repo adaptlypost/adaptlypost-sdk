@@ -1,6 +1,6 @@
 {
   "name": "@adaptlypost/sdk",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "TypeScript client for the AdaptlyPost API",
   "keywords": [
     "adaptlypost",
@@ -9,7 +9,7 @@
     "sdk",
     "api"
   ],
-  "homepage": "https://adaptlypost.com",
+  "homepage": "https://adaptlypost.com/features/social-media-sdk",
   "bugs": {
     "url": "https://github.com/adaptlypost/adaptlypost-sdk/issues"
   },
