@@ -44,6 +44,14 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
     ],
   });
   await adaptly.posts.create({
+    text: 'We open-sourced our scheduler. Happy to answer questions.',
+    contentType: 'TEXT',
+    timezone: 'UTC',
+    platforms: ['REDDIT'],
+    redditConnectionIds: ['<reddit account id>'],
+    redditConfigs: [{ connectionId: '<reddit account id>', target: 'PROFILE', title: 'We open-sourced our scheduler' }],
+  });
+  await adaptly.posts.create({
     text: 'Behind the scenes of launch day',
     contentType: 'VIDEO',
     timezone: 'UTC',

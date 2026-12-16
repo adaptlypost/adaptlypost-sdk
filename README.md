@@ -97,9 +97,18 @@ await adaptly.posts.create({
     },
   ],
 });
+
+await adaptly.posts.create({
+  text: 'We open-sourced our scheduler. Happy to answer questions.',
+  contentType: 'TEXT',
+  timezone: 'UTC',
+  platforms: ['REDDIT'],
+  redditConnectionIds: ['<reddit account id>'],
+  redditConfigs: [{ connectionId: '<reddit account id>', target: 'PROFILE', title: 'We open-sourced our scheduler' }],
+});
 ```
 
-`accounts.redditSubreddits` lists the subreddits an account can post to, with what each allows and its flairs. Each Reddit account needs a `redditConfigs` entry with `subreddit` (the name without `r/`) and `title` (up to 300 characters), and a subreddit with `isFlairRequired` also needs a `flairId`. `link` adds a public URL and `nsfw` marks the post NSFW. A post that is not a draft is refused with a `BadRequestError` whose `code` is `REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED` or `REDDIT_LINK_NOT_PUBLIC`.
+`accounts.redditSubreddits` lists the subreddits an account can post to, with what each allows and its flairs. Each Reddit account needs a `redditConfigs` entry with `title` (up to 300 characters) and `subreddit` (the name without `r/`). `target: 'PROFILE'` posts to the account's own profile, `u/<username>`, and needs no `subreddit`. Use it instead of passing `u_<username>` as a subreddit. Whether a profile takes images or video depends on that profile. A subreddit with `isFlairRequired` also needs a `flairId`. `link` adds a public URL and `nsfw` marks the post NSFW. A post that is not a draft is refused with a `BadRequestError` whose `code` is `REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED` or `REDDIT_LINK_NOT_PUBLIC`.
 
 ### Snapchat
 
