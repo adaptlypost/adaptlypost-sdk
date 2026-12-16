@@ -57,7 +57,8 @@ for await (const post of adaptly.posts.listAll({ statuses: ['SCHEDULED'] })) {
   console.log(post.id, post.scheduledAt);
 }
 
-await adaptly.posts.publish(created.postId, { timezone: 'UTC', publishNow: true });
+const published = await adaptly.posts.publish(created.postId, { timezone: 'UTC', publishNow: true });
+if (published.awaitingApproval) console.log('Waiting for an Admin or Editor to approve it in AdaptlyPost');
 await adaptly.posts.retry(created.postId);
 
 const { labels } = await adaptly.labels.list();
@@ -75,6 +76,8 @@ await adaptly.posts.create({
   threadsConfigs: [{ connectionId: '<threads account id>', topicTag: 'Product launch' }],
 });
 ```
+
+In a workspace that requires approval, `posts.create` and `posts.publish` save a post that would schedule or publish as a draft waiting for an Admin or Editor to approve it in AdaptlyPost. The response then has `awaitingApproval: true` and `isScheduled: false`: nothing is scheduled or published yet, so don't retry or publish it again. Approving schedules the post for its `scheduledAt`, or publishes it at once when it has none. `posts.bulkSchedule` saves every item that way, with `success: true` and `isScheduled: false` on its row.
 
 ### Reddit
 
@@ -350,6 +353,9 @@ const { caption } = await adaptly.ai.generateCaption({ prompt: 'Launch post for 
 const { jobId } = await adaptly.ai.generateImage({ prompt: 'A rocket made of paper' });
 const image = await adaptly.ai.waitForImage(jobId);
 
+const plain = await adaptly.ai.generateCaption({ prompt: 'A holiday greeting', platform: 'LINKEDIN', useBrandKit: false });
+const sketch = await adaptly.ai.generateImage({ prompt: 'A pencil sketch of a lighthouse', useBrandStyle: false });
+
 for await (const session of adaptly.ai.listAllImageSessions()) {
   console.log(
     session.name,
@@ -357,6 +363,8 @@ for await (const session of adaptly.ai.listAllImageSessions()) {
   );
 }
 ```
+
+Captions follow the workspace's brand kit (name, audience, voice, words to avoid, hashtags) and images take its colours and image guidelines, when the workspace has one. Set up in the AdaptlyPost app. Send `useBrandKit: false` to `generateCaption` or `refineCaption`, or `useBrandStyle: false` to `generateImage`, to leave it out.
 
 Generating spends AI credits. `waitForImage` polls every 2 seconds for up to 3 minutes. `listImageSessions` and `listAllImageSessions` read the member's earlier image studio sessions, newest first, for free; pass an `imageUrl` in `mediaUrls` to post it.
 

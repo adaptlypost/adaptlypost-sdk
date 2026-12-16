@@ -11,7 +11,8 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
     scheduledAt: '2026-12-01T09:00:00Z',
     timezone: 'Europe/Warsaw',
   });
-  await adaptly.posts.publish(created.postId ?? '', { timezone: 'UTC', publishNow: true });
+  const published = await adaptly.posts.publish(created.postId ?? '', { timezone: 'UTC', publishNow: true });
+  if (published.awaitingApproval) console.log('Waiting for an Admin or Editor to approve it in AdaptlyPost');
   await adaptly.posts.retry(created.postId ?? '');
   const { labels } = await adaptly.labels.list();
   const acme = labels.find((label) => label.name === 'Acme') ?? (await adaptly.labels.create({ name: 'Acme', color: '#3B82F6' }));
@@ -126,6 +127,8 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
   const { caption } = await adaptly.ai.generateCaption({ prompt: 'Launch post', platform: 'LINKEDIN' });
   const { jobId } = await adaptly.ai.generateImage({ prompt: 'A rocket made of paper' });
   const image = await adaptly.ai.waitForImage(jobId ?? '');
+  const plain = await adaptly.ai.generateCaption({ prompt: 'A holiday greeting', platform: 'LINKEDIN', useBrandKit: false });
+  const sketch = await adaptly.ai.generateImage({ prompt: 'A pencil sketch of a lighthouse', useBrandStyle: false });
   for await (const session of adaptly.ai.listAllImageSessions()) console.log(session.images?.map((img) => img.imageUrl));
   try {
     await adaptly.posts.create(body);
@@ -148,5 +151,5 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
   const { members } = await adaptly.withWorkspace(workspace.id).members.list();
   const webhook: Schemas['Webhook'] | undefined = undefined;
   const createdType: ResponseBody<'createPost'> = created;
-  return { start, ids, caption, image, webhook, createdType, invitation, members };
+  return { start, ids, caption, image, plain, sketch, webhook, createdType, invitation, members };
 };
