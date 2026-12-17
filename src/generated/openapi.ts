@@ -2145,6 +2145,8 @@ export interface components {
             tokenName: string | null;
             workspace: {
                 id: string;
+                /** @description True when the workspace requires approval. Then a post that would schedule or publish is saved as a draft waiting for an Admin or Editor to approve it, so a key that can only draft (`can.draft` without `can.schedule`) can still create or publish a post with `scheduledAt`, a `queueId` or to publish now, and the answer carries `awaitingApproval: true`. Bulk scheduling still needs `posts.schedule` */
+                requiresApproval: boolean;
             };
             organizationId: string;
             role: {
@@ -3500,6 +3502,8 @@ export interface components {
             pageId?: string;
             /** @description INSTAGRAM only. True when the account was connected through Facebook, which Meta requires for adding Instagram audio to Reels */
             supportsInstagramAudio?: boolean;
+            /** @description LINKEDIN only. True for a company page, whose followers `GET /social-accounts/{id}/linkedin-followers` searches; false for a personal profile */
+            supportsLinkedInFollowerSearch?: boolean;
             /** @description MANUAL only. The page a member opens to post by hand, when the channel has one */
             postingUrl?: string;
         };
@@ -7641,7 +7645,7 @@ export interface operations {
                 "X-Workspace-Id"?: string;
             };
             path: {
-                /** @description The LinkedIn company page account `id` from /social-accounts */
+                /** @description The `id` of a LinkedIn account from /social-accounts with `supportsLinkedInFollowerSearch: true` */
                 id: string;
             };
             cookie?: never;

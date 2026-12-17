@@ -27,7 +27,7 @@ const { postId } = await adaptly.posts.create({
 });
 ```
 
-Create a key under **Settings → API tokens**. `new AdaptlyPost()` with no `apiKey` reads `ADAPTLYPOST_API_KEY`. A key carries the workspace role it was created with: `adaptly.me()` returns the role and every permission the key holds.
+Create a key under **Settings → API tokens**. `new AdaptlyPost()` with no `apiKey` reads `ADAPTLYPOST_API_KEY`. A key carries the workspace role it was created with: `adaptly.me()` returns the role and every permission the key holds. `workspace.requiresApproval` is true when the workspace requires approval: there a key that can only draft can still create or publish a post with a time, and it waits for an Admin or Editor.
 
 ## Options
 
