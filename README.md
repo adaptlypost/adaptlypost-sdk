@@ -110,6 +110,27 @@ await adaptly.posts.create({
 
 `accounts.redditSubreddits` lists the subreddits an account can post to, with what each allows and its flairs. Each Reddit account needs a `redditConfigs` entry with `title` (up to 300 characters) and `subreddit` (the name without `r/`). `target: 'PROFILE'` posts to the account's own profile, `u/<username>`, and needs no `subreddit`. Use it instead of passing `u_<username>` as a subreddit. Whether a profile takes images or video depends on that profile. A subreddit with `isFlairRequired` also needs a `flairId`. `link` adds a public URL and `nsfw` marks the post NSFW. A post that is not a draft is refused with a `BadRequestError` whose `code` is `REDDIT_SUBREDDIT_REQUIRED`, `REDDIT_TITLE_REQUIRED` or `REDDIT_LINK_NOT_PUBLIC`.
 
+### LinkedIn mentions
+
+```ts
+const { followers } = await adaptly.accounts.searchLinkedInFollowers('<linkedin page id>', { query: 'Bry Bernabe' });
+const mention = followers[0]?.mention;
+
+if (mention) {
+  await adaptly.posts.create({
+    text: `Welcome to the team, ${mention}`,
+    contentType: 'TEXT',
+    timezone: 'UTC',
+    platforms: ['LINKEDIN'],
+    linkedinConnectionIds: ['<linkedin page id>'],
+  });
+}
+```
+
+`accounts.searchLinkedInFollowers` finds the people who follow a LinkedIn company page and returns the `mention` to paste into the post text, such as `@[Bry Bernabe](urn:li:person:aBc_12-xY)`. It takes the id of a company page account. A personal profile or any other account throws a `NotFoundError`. `query` is part of a follower's name: at least 3 characters, no digits, at most one space, and at least 6 characters when it holds a dot or a space. A name search only finds people who follow the page. `query` can also be a profile URL, `https://www.linkedin.com/in/<handle>/`, which finds the person whether they follow or not. LinkedIn gives no name for it, so `mention` is null and you write `@[Full Name](urn:li:person:<id>)` yourself, with the name exactly as their profile shows it. Otherwise LinkedIn posts it as plain text. Company pages are mentioned the same way, `@[Page Name](urn:li:organization:<id>)`, from `accounts.lookupLinkedInOrganization`. Other platforms get the text unchanged, so keep mentions in LinkedIn-only text when a post goes to several platforms.
+
+A `BadRequestError` with `code` `linkedin_follower_query_invalid` means the query breaks the rules above. A `PermissionDeniedError` with `code` `linkedin_follower_mentions_reconnect_required` means the page was connected before AdaptlyPost asked LinkedIn for follower access, and `linkedin_follower_search_forbidden` means LinkedIn refused, usually because whoever connected the page is no longer its admin. Reconnect the page as an admin in both cases. An `InternalServerError` with `code` `linkedin_follower_search_unavailable` means LinkedIn failed or timed out, so try again later.
+
 ### Snapchat
 
 ```ts

@@ -338,6 +338,30 @@ describe('accounts', () => {
     expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-accounts/acc-1/reddit-subreddits');
   });
 
+  it('searches the followers of a LinkedIn company page by name', async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      json(200, {
+        followers: [
+          {
+            id: 'aBc_12-xY',
+            urn: 'urn:li:person:aBc_12-xY',
+            firstName: 'Bry',
+            lastName: 'Bernabe',
+            headline: 'Growth at Example',
+            mention: '@[Bry Bernabe](urn:li:person:aBc_12-xY)',
+          },
+        ],
+      })
+    );
+
+    const { followers } = await client(fetch).accounts.searchLinkedInFollowers('acc-1', { query: 'Bry Bernabe' });
+
+    expect(followers.map((follower) => follower.mention)).toEqual(['@[Bry Bernabe](urn:li:person:aBc_12-xY)']);
+    expect(calls[0]?.method).toBe('GET');
+    expect(calls[0]?.url.pathname).toBe('/post/api/v1/social-accounts/acc-1/linkedin-followers');
+    expect(calls[0]?.url.searchParams.get('query')).toBe('Bry Bernabe');
+  });
+
   it('previews a move with the target workspace in the query', async () => {
     const { fetch, calls } = fakeFetch(() =>
       json(200, {

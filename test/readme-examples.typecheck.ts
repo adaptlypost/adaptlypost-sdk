@@ -51,6 +51,17 @@ export const readmeExamples = async (adaptly: AdaptlyPost, body: CreatePostReque
     redditConnectionIds: ['<reddit account id>'],
     redditConfigs: [{ connectionId: '<reddit account id>', target: 'PROFILE', title: 'We open-sourced our scheduler' }],
   });
+  const { followers } = await adaptly.accounts.searchLinkedInFollowers('<linkedin page id>', { query: 'Bry Bernabe' });
+  const mention = followers[0]?.mention;
+  if (mention) {
+    await adaptly.posts.create({
+      text: `Welcome to the team, ${mention}`,
+      contentType: 'TEXT',
+      timezone: 'UTC',
+      platforms: ['LINKEDIN'],
+      linkedinConnectionIds: ['<linkedin page id>'],
+    });
+  }
   await adaptly.posts.create({
     text: 'Behind the scenes of launch day',
     contentType: 'VIDEO',

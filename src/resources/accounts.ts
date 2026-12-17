@@ -55,4 +55,12 @@ export class Accounts {
   ): Promise<ResponseBody<'lookupLinkedInOrganization'>> {
     return this.http.get('/linkedin-organizations/lookup', query, options);
   }
+
+  searchLinkedInFollowers(
+    id: string,
+    query: QueryParams<'searchLinkedInFollowers'>,
+    options?: RequestOptions
+  ): Promise<ResponseBody<'searchLinkedInFollowers'>> {
+    return this.http.get(`/social-accounts/${segment(id)}/linkedin-followers`, query, options);
+  }
 }

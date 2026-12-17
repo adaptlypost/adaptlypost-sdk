@@ -28,6 +28,7 @@ export type PlatformType = Schemas['PlatformType'];
 export type PostStatus = Schemas['PostStatus'];
 export type Post = Schemas['Post'];
 export type Label = Schemas['Label'];
+export type LinkedInFollower = Schemas['LinkedInFollower'];
 export type PostingQueue = Schemas['PostingQueue'];
 export type PostingQueuePosition = Schemas['PostingQueuePosition'];
 export type RedditPostConfig = Schemas['RedditPostConfig'];

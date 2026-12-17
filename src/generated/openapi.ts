@@ -247,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Create a post (immediate, scheduled, or draft)
-         * @description A draft (`saveAsDraft: true`) needs only `posts.draft`. A post with a future `scheduledAt` or a `queueId` also needs `posts.schedule`, and a post that publishes now also needs `posts.publish`; without it the call answers 403 `permission_denied`. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. A second account of one of them is refused with a 400 `DUPLICATE_PLATFORM_ACCOUNT`, and an account listed twice with a 400 `ACCOUNT_LISTED_TWICE`. Requires the `posts.draft` permission.
+         * @description A draft (`saveAsDraft: true`) needs only `posts.draft`. A post with a future `scheduledAt` or a `queueId` also needs `posts.schedule`, and a post that publishes now also needs `posts.publish`; without it the call answers 403 `permission_denied`. In a workspace that requires approval, a post that would schedule or publish is saved as a draft waiting for an Admin or Editor to approve it instead, which needs only `posts.draft`. The answer then has `awaitingApproval: true`, `isScheduled: false` and no `queuedPlatforms`. Approving schedules the post for its `scheduledAt`, publishes it at once when it has none, and keeps it a draft when that time has passed. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. A second account of one of them is refused with a 400 `DUPLICATE_PLATFORM_ACCOUNT`, and an account listed twice with a 400 `ACCOUNT_LISTED_TWICE`. Requires the `posts.draft` permission.
          */
         post: operations["createPost"];
         delete?: never;
@@ -307,7 +307,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk schedule up to 100 posts
-         * @description Every item needs `scheduledAt`, unless the batch names a posting queue in `queueId`: then each post takes the next free time of the queue, in request order, and `scheduledAt` is ignored. A batch without `queueId` that has an item without `scheduledAt` answers 400 and creates nothing. Each failed item is reported in `results` with its `errorMessage`. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. An item with a second account of one of them, or with an account listed twice, fails alone: the call still answers 201, and that item's `results` row has `success: false` and an `errorMessage` naming the platform. Requires the `posts.schedule` permission.
+         * @description Every item needs `scheduledAt`, unless the batch names a posting queue in `queueId`: then each post takes the next free time of the queue, in request order, and `scheduledAt` is ignored. A batch without `queueId` that has an item without `scheduledAt` answers 400 and creates nothing. Each failed item is reported in `results` with its `errorMessage`. In a workspace that requires approval, every item is saved as a draft waiting for an Admin or Editor to approve it: its `results` row has `success: true` and `isScheduled: false`. Approving schedules the post for its `scheduledAt`, publishes it at once when it has none, and keeps it a draft when that time has passed. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. An item with a second account of one of them, or with an account listed twice, fails alone: the call still answers 201, and that item's `results` row has `success: false` and an `errorMessage` naming the platform. Requires the `posts.schedule` permission.
          */
         post: operations["bulkSchedulePosts"];
         delete?: never;
@@ -339,7 +339,7 @@ export interface paths {
         head?: never;
         /**
          * Update a draft, scheduled or failed post
-         * @description A post that failed on every platform becomes a draft again, with its platforms back to pending. Publish or schedule it with POST /social-posts/{id}/publish. A post that published on some platforms and failed on others cannot be edited. Sent without `platforms`, a platform config such as `pinterestConfigs`, `tiktokConfigs` or `youtubeConfigs` changes only the fields it names on that account of the post and keeps every other field and every other platform, and so does `twitterKeepLinks`. A `connectionId` (a `pageId` for `facebookConfigs`) the post does not publish to is refused with a 400 named after the platform, such as `PINTEREST_CONFIG_NOT_ON_POST` or `YOUTUBE_CONFIG_NOT_ON_POST`. Sending `platforms` rebuilds the post's accounts from the request alone, so it must carry every connection id and config to keep. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. A second account of one of them is refused with a 400 `DUPLICATE_PLATFORM_ACCOUNT`, and an account listed twice with a 400 `ACCOUNT_LISTED_TWICE`. Requires the `posts.draft` permission.
+         * @description A post that failed on every platform becomes a draft again, with its platforms back to pending. Publish or schedule it with POST /social-posts/{id}/publish. A post that published on some platforms and failed on others cannot be edited. Sent without `platforms`, a platform config such as `pinterestConfigs`, `tiktokConfigs` or `youtubeConfigs` changes only the fields it names on that account of the post and keeps every other field and every other platform, and so does `twitterKeepLinks`. A `connectionId` (a `pageId` for `facebookConfigs`) the post does not publish to is refused with a 400 named after the platform, such as `PINTEREST_CONFIG_NOT_ON_POST` or `YOUTUBE_CONFIG_NOT_ON_POST`. Sending `platforms` rebuilds the post's accounts from the request alone, so it must carry every connection id and config to keep. In a workspace that requires approval, a change to the content of an approved or waiting post sends it back for approval, and a scheduled one goes out only once an Admin or Editor approves the new version. A post can go to several accounts of one platform, except on TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT, GOOGLE_BUSINESS: those platforms don't allow the same post on several accounts. A second account of one of them is refused with a 400 `DUPLICATE_PLATFORM_ACCOUNT`, and an account listed twice with a 400 `ACCOUNT_LISTED_TWICE`. Requires the `posts.draft` permission.
          */
         patch: operations["updatePost"];
         trace?: never;
@@ -375,7 +375,7 @@ export interface paths {
         put?: never;
         /**
          * Publish or schedule a draft post
-         * @description Without `scheduledAt` the draft is scheduled for its planned date when it has one in the future, and published now otherwise; send `publishNow: true` to publish a dated draft now. With `queueId` it is scheduled for the next free time of that posting queue instead. Scheduling the draft for a future date also needs `posts.schedule`, and publishing it now also needs `posts.publish`, so a key that holds only `posts.draft` cannot publish; the call answers 403 `permission_denied`. Requires the `posts.draft` permission.
+         * @description Without `scheduledAt` the draft is scheduled for its planned date when it has one in the future, and published now otherwise; send `publishNow: true` to publish a dated draft now. With `queueId` it is scheduled for the next free time of that posting queue instead. Scheduling the draft for a future date also needs `posts.schedule`, and publishing it now also needs `posts.publish`, so a key that holds only `posts.draft` cannot publish; the call answers 403 `permission_denied`. In a workspace that requires approval, a post that would schedule or publish is saved as a draft waiting for an Admin or Editor to approve it instead, which needs only `posts.draft`. The answer then has `awaitingApproval: true`, `isScheduled: false` and no `queuedPlatforms`. Approving schedules the post for its `scheduledAt`, publishes it at once when it has none, and keeps it a draft when that time has passed. Requires the `posts.draft` permission.
          */
         post: operations["publishDraft"];
         delete?: never;
@@ -916,6 +916,26 @@ export interface paths {
          * @description Finds a LinkedIn company page by its URL or vanity name (the part after `linkedin.com/company/`) and returns the `mention` to paste into a LinkedIn post text, such as `@[Acme](urn:li:organization:123)`. LinkedIn only matches the exact vanity name, so `acme` finds Acme while `acm` or a company name with spaces finds nothing, which answers 200 with `organization: null`. The lookup runs on the workspace's own LinkedIn accounts, so the workspace needs at least one connected LinkedIn account, ideally a company page it administers. Requires the `accounts.read` permission.
          */
         get: operations["lookupLinkedInOrganization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/social-accounts/{id}/linkedin-followers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the followers of a LinkedIn company page to mention
+         * @description Finds people who follow a LinkedIn company page, by part of their name or by their profile URL, and returns the `mention` to paste into a LinkedIn post text, such as `@[Bry Bernabe](urn:li:person:aBc_12-xY)`. A name search only finds followers of the page and follows LinkedIn's rules: at least 3 characters, no digits, at most one space, and at least 6 characters when it holds a dot or a space. A profile URL (`https://www.linkedin.com/in/<handle>/`) finds the person whether or not they follow the page, but LinkedIn gives no name for it, so `mention` is null and the post text needs `@[Full Name](<urn>)` with their full name exactly as their profile shows it. Only company page accounts can search; a page connected before this search existed answers 403 until it is reconnected once. Requires the `accounts.read` permission.
+         */
+        get: operations["searchLinkedInFollowers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2018,7 +2038,7 @@ export interface components {
             statusCode?: number;
             message?: string | string[];
             error?: string;
-            /** @description Machine-readable reason. `permission_denied` (403) means the role is short of a permission, `subscription_required` (403) means the organization's plan is not active, `token_issuer_lost_access` (401) means the key is dead because its creator left the workspace, `oauth_account_not_found` (401) means the login behind an OAuth access token has no AdaptlyPost account, `insufficient_credits` (402) means the AI endpoints are out of credits for this user, `workspace_access_denied` (403) means the `X-Workspace-Id` header names a workspace the caller cannot act in, `post_validation_failed` (400) means the post was refused and `issues` lists why, `posting_queue_not_found` (404) means `queueId` names no posting queue of the workspace, `posting_queue_has_no_slots` (400) means the posting queue has no weekly time yet, `posting_queue_full` (400) means the posting queue has no free time in the next 12 months, `posting_queue_busy` (409) means another change to the workspace's posting queues was still saving, so retry in a few seconds, `manual_post_not_found` (404) means the post has no platform entry with that id, `manual_post_not_awaiting` (400) means the platform entry is not waiting to be posted by hand, `manual_post_url_refused` (400) means `postUrl` is not a public web address, `published_post_not_found` (404) means the post has no platform entry with that id, `published_post_not_published` (400) means the platform entry is not published by AdaptlyPost, `published_post_edit_unsupported` (400) means the platform's API cannot edit this published post, `published_post_field_unsupported` (400) means a field sent is not in the entry's `editableFields`, `published_post_edit_empty` (400) means the request sent no field to change, `published_post_account_disconnected` (400) means the account that published it is no longer connected, `published_post_edit_reconnect_required` (400) means the platform refused the stored login and the user must reconnect the account, `published_post_gone` (409) means the post no longer exists on the platform, `published_post_edit_rate_limited` (429) means the platform's rate limit or quota is used up, `published_post_edit_refused` (400) means the platform refused the new text, `published_post_edit_unavailable` (502) means the platform did not answer; try again later. In every case the stored post keeps its old text, `workspace_connection_limit_reached` (409) means the target workspace already holds as many social accounts as its connection limit allows, `linkedin_organization_query_invalid` (400) means the LinkedIn lookup query is not a company page URL or vanity name, `linkedin_organization_lookup_unavailable` (400) means no LinkedIn account of the workspace could run the lookup, so connect or reconnect one, `inbox_item_not_found` (404) means the inbox item is unknown or belongs to another workspace, `inbox_action_unsupported` (400) means the platform or the comment does not allow that action, `inbox_reconnect_required` (403) means the account must be reconnected in AdaptlyPost for this channel or action, `inbox_reply_invalid` (400) means the reply text is empty or too long, `inbox_messaging_window_closed` (400) means the 24-hour messaging window passed, `inbox_rate_limited` (429) means the platform rate limited the inbox, `inbox_platform_error` (503) means the platform failed */
+            /** @description Machine-readable reason. `permission_denied` (403) means the role is short of a permission, `subscription_required` (403) means the organization's plan is not active, `token_issuer_lost_access` (401) means the key is dead because its creator left the workspace, `oauth_account_not_found` (401) means the login behind an OAuth access token has no AdaptlyPost account, `insufficient_credits` (402) means the AI endpoints are out of credits for this user, `workspace_access_denied` (403) means the `X-Workspace-Id` header names a workspace the caller cannot act in, `post_validation_failed` (400) means the post was refused and `issues` lists why, `posting_queue_not_found` (404) means `queueId` names no posting queue of the workspace, `posting_queue_has_no_slots` (400) means the posting queue has no weekly time yet, `posting_queue_full` (400) means the posting queue has no free time in the next 12 months, `posting_queue_busy` (409) means another change to the workspace's posting queues was still saving, so retry in a few seconds, `manual_post_not_found` (404) means the post has no platform entry with that id, `manual_post_not_awaiting` (400) means the platform entry is not waiting to be posted by hand, `manual_post_url_refused` (400) means `postUrl` is not a public web address, `published_post_not_found` (404) means the post has no platform entry with that id, `published_post_not_published` (400) means the platform entry is not published by AdaptlyPost, `published_post_edit_unsupported` (400) means the platform's API cannot edit this published post, `published_post_field_unsupported` (400) means a field sent is not in the entry's `editableFields`, `published_post_edit_empty` (400) means the request sent no field to change, `published_post_account_disconnected` (400) means the account that published it is no longer connected, `published_post_edit_reconnect_required` (400) means the platform refused the stored login and the user must reconnect the account, `published_post_gone` (409) means the post no longer exists on the platform, `published_post_edit_rate_limited` (429) means the platform's rate limit or quota is used up, `published_post_edit_refused` (400) means the platform refused the new text, `published_post_edit_unavailable` (502) means the platform did not answer; try again later. In every case the stored post keeps its old text, `workspace_connection_limit_reached` (409) means the target workspace already holds as many social accounts as its connection limit allows, `linkedin_organization_query_invalid` (400) means the LinkedIn lookup query is not a company page URL or vanity name, `linkedin_organization_lookup_unavailable` (400) means no LinkedIn account of the workspace could run the lookup, so connect or reconnect one, `linkedin_company_page_not_found` (404) means the follower search names an account that is not a LinkedIn company page of the workspace, `linkedin_follower_query_invalid` (400) means the follower search query is neither part of a name LinkedIn accepts nor a profile URL, `linkedin_follower_mentions_reconnect_required` (403) means the LinkedIn page was connected before follower search and must be reconnected once, `linkedin_follower_search_forbidden` (403) means LinkedIn refused the follower search, usually because whoever connected the page is no longer one of its admins, `linkedin_follower_search_unavailable` (503) means LinkedIn did not answer the follower search, so retry later, `inbox_item_not_found` (404) means the inbox item is unknown or belongs to another workspace, `inbox_action_unsupported` (400) means the platform or the comment does not allow that action, `inbox_reconnect_required` (403) means the account must be reconnected in AdaptlyPost for this channel or action, `inbox_reply_invalid` (400) means the reply text is empty or too long, `inbox_messaging_window_closed` (400) means the 24-hour messaging window passed, `inbox_rate_limited` (429) means the platform rate limited the inbox, `inbox_platform_error` (503) means the platform failed */
             code?: string;
             /** @description Set with `code: post_validation_failed` */
             issues?: components["schemas"]["PostIssue"][];
@@ -2149,7 +2169,7 @@ export interface components {
         };
         PlatformText: {
             platform: components["schemas"]["PlatformType"];
-            /** @description On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>); GET /linkedin-organizations/lookup returns it */
+            /** @description On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), which GET /linkedin-organizations/lookup returns, or a person with @[Full Name](urn:li:person:<id>), which GET /social-accounts/{id}/linkedin-followers returns */
             text: string;
         };
         PlatformAspectRatio: {
@@ -2254,6 +2274,23 @@ export interface components {
              * @example @[Devtestco](urn:li:organization:2414183)
              */
             mention: string;
+        };
+        LinkedInFollower: {
+            /** @example aBc_12-xY */
+            id: string;
+            /** @example urn:li:person:aBc_12-xY */
+            urn: string;
+            /** @description Null when the person was found by profile URL */
+            firstName: string | null;
+            /** @description Null when the person was found by profile URL */
+            lastName: string | null;
+            /** @description The line under their name on LinkedIn */
+            headline: string | null;
+            /**
+             * @description Paste into a LinkedIn post text as is; LinkedIn shows it as a tag of the person. Null when LinkedIn gave no name, so write `@[Full Name](<urn>)` with their full name as their profile shows it
+             * @example @[Bry Bernabe](urn:li:person:aBc_12-xY)
+             */
+            mention: string | null;
         };
         Label: {
             /** @description Pass in `labelIds` of a post */
@@ -2657,7 +2694,7 @@ export interface components {
             /** @description Account `id`s (or Facebook `pageId`s) from /social-accounts to post to. AdaptlyPost adds each account's platform to `platforms` and its id to the matching connection id list, so you can send these instead of `platforms` and the per-platform lists, or alongside them. An id that is not connected to the workspace returns 400 */
             accountIds?: string[];
             contentType: components["schemas"]["ContentType"];
-            /** @description Post text/caption for all platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it; GET /linkedin-organizations/lookup returns that `mention` from the page URL or vanity name */
+            /** @description Post text/caption for all platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it; GET /linkedin-organizations/lookup returns that `mention` from the page URL or vanity name. Mention a person with @[Full Name](urn:li:person:<id>), using their full name exactly as their profile shows it; GET /social-accounts/{id}/linkedin-followers returns that `mention` for the people who follow a company page. Other platforms get the text as is, so put mentions in a LinkedIn `platformTexts` entry when the post goes to several platforms */
             text?: string;
             /** @description Platform-specific text overrides */
             platformTexts?: components["schemas"]["PlatformText"][];
@@ -2968,7 +3005,7 @@ export interface components {
         UpdateSocialPostRequest: {
             platforms?: components["schemas"]["PlatformType"][];
             contentType?: components["schemas"]["ContentType"];
-            /** @description Post text/caption for all platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it; GET /linkedin-organizations/lookup returns that `mention` from the page URL or vanity name */
+            /** @description Post text/caption for all platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it; GET /linkedin-organizations/lookup returns that `mention` from the page URL or vanity name. Mention a person with @[Full Name](urn:li:person:<id>), using their full name exactly as their profile shows it; GET /social-accounts/{id}/linkedin-followers returns that `mention` for the people who follow a company page. Other platforms get the text as is, so put mentions in a LinkedIn `platformTexts` entry when the post goes to several platforms */
             text?: string;
             /** @description Platform-specific text overrides */
             platformTexts?: components["schemas"]["PlatformText"][];
@@ -3053,7 +3090,7 @@ export interface components {
              * @enum {string}
              */
             contentType: "TEXT" | "IMAGE" | "VIDEO" | "CAROUSEL";
-            /** @description Post text/caption for all platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it; GET /linkedin-organizations/lookup returns that `mention` from the page URL or vanity name */
+            /** @description Post text/caption for all platforms. On LinkedIn, mention a company page with @[Page Name](urn:li:organization:<id>), using the page name exactly as LinkedIn shows it; GET /linkedin-organizations/lookup returns that `mention` from the page URL or vanity name. Mention a person with @[Full Name](urn:li:person:<id>), using their full name exactly as their profile shows it; GET /social-accounts/{id}/linkedin-followers returns that `mention` for the people who follow a company page. Other platforms get the text as is, so put mentions in a LinkedIn `platformTexts` entry when the post goes to several platforms */
             text?: string;
             /** @description Platform-specific text overrides */
             platformTexts?: components["schemas"]["PlatformText"][];
@@ -3207,6 +3244,8 @@ export interface components {
             scheduledAt?: string;
             /** @description Set when the request carried `recurrence` */
             recurringPostId?: string;
+            /** @description True when the workspace requires approval and the post was saved as a draft waiting for an Admin or Editor to approve it, so nothing was scheduled or published yet */
+            awaitingApproval?: boolean;
         };
         PostPlatform: {
             /** @description The platform entry id: `platformId` on /results, and the `platformId` of `POST /social-posts/{id}/platforms/{platformId}/mark-posted` */
@@ -4801,7 +4840,7 @@ export interface operations {
                     "application/json": components["schemas"]["CreatePostResponse"];
                 };
             };
-            /** @description Validation error. When the post itself is invalid, `code` is `post_validation_failed` and `issues` lists every problem found. With `queueId`: `posting_queue_not_found` (404), `posting_queue_has_no_slots` (400), `posting_queue_full` (400) or `posting_queue_busy` (409) */
+            /** @description Validation error. When the post itself is invalid, `code` is `post_validation_failed` and `issues` lists every problem found. `code: BAD_REQUEST` when `recurrence` is sent in a workspace that requires approval. With `queueId`: `posting_queue_not_found` (404), `posting_queue_has_no_slots` (400), `posting_queue_full` (400) or `posting_queue_busy` (409) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5407,6 +5446,8 @@ export interface operations {
                         isScheduled: boolean;
                         /** Format: date-time */
                         scheduledAt?: string;
+                        /** @description True when the workspace requires approval and the post was saved as a draft waiting for an Admin or Editor to approve it, so nothing was scheduled or published yet */
+                        awaitingApproval: boolean;
                     };
                 };
             };
@@ -7580,6 +7621,91 @@ export interface operations {
             };
             /** @description Rate limit exceeded */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    searchLinkedInFollowers: {
+        parameters: {
+            query: {
+                /** @description Part of a follower's name (`Bry`, `Bernabe`, `Bry Bernabe`) or a profile URL (`https://www.linkedin.com/in/brybernabe/`) */
+                query: string;
+            };
+            header?: {
+                /** @description The workspace to act in, for OAuth sign-ins that reach several workspaces. Take the id from `GET /workspaces`. Without it the call lands in the default workspace. A workspace the caller cannot reach answers 403 with `code: workspace_access_denied`. An API key belongs to one workspace: send its own id or leave the header out */
+                "X-Workspace-Id"?: string;
+            };
+            path: {
+                /** @description The LinkedIn company page account `id` from /social-accounts */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The people found, or an empty list when nobody matches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        followers: components["schemas"]["LinkedInFollower"][];
+                    };
+                };
+            };
+            /** @description `linkedin_follower_query_invalid` when the query is neither part of a name LinkedIn accepts nor a profile URL */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Invalid or missing API key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The key's role does not hold `accounts.read` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeniedError"];
+                };
+            };
+            /** @description `linkedin_company_page_not_found` when the account is not in the workspace, or is not a LinkedIn company page */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `linkedin_follower_search_unavailable` when LinkedIn did not answer; retry later */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
