@@ -3656,7 +3656,7 @@ export interface components {
         /** @enum {string} */
         AnalyticsGranularity: "DAILY" | "WEEKLY" | "MONTHLY";
         /** @enum {string} */
-        AnalyticsSortMetric: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
+        AnalyticsSortMetric: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "OUTBOUND_CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
         /** @enum {string} */
         AnalyticsSyncJobStatus: "IDLE" | "QUEUED" | "SYNCING" | "FAILED";
         /** @description A metric for the requested window next to the same metric for the previous window of equal length. `null` when no selected platform reports it, or when posts exist but none of them reported it */
@@ -3709,7 +3709,10 @@ export interface components {
             comments: number | null;
             shares: number | null;
             saves: number | null;
+            /** @description Every click on the post the platform counts. On Pinterest this is pin clicks plus outbound clicks */
             clicks: number | null;
+            /** @description Pinterest only. Clicks from the pin to its destination link, also counted in clicks, so pin clicks are clicks minus outboundClicks. Null on other platforms and when Pinterest did not report it */
+            outboundClicks: number | null;
             impressions: number | null;
             reach: number | null;
             engagementRate: number | null;
@@ -10327,7 +10330,7 @@ export interface operations {
                 platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
-                sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
+                sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "OUTBOUND_CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
                 page?: number;
                 limit?: number;
             };
@@ -10404,7 +10407,7 @@ export interface operations {
                 platforms?: ("FACEBOOK" | "INSTAGRAM" | "THREADS" | "TIKTOK" | "TWITTER" | "BLUESKY" | "LINKEDIN" | "PINTEREST" | "YOUTUBE" | "MASTODON" | "TELEGRAM" | "GOOGLE_BUSINESS" | "TUMBLR" | "WORDPRESS" | "MANUAL" | "REDDIT" | "SNAPCHAT")[];
                 /** @description Restrict to these accounts, by the account `id` from /social-accounts. Repeat the parameter for each account. Omit for every account */
                 connectionIds?: string[];
-                sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
+                sortBy?: "VIEWS" | "LIKES" | "COMMENTS" | "SHARES" | "SAVES" | "CLICKS" | "OUTBOUND_CLICKS" | "IMPRESSIONS" | "ENGAGEMENT_RATE" | "PUBLISHED_AT";
                 limit?: number;
             };
             header?: {
