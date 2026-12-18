@@ -1,0 +1,19 @@
+src/generated/openapi.ts
+  s_0a5295bc18ccfb::t_5dc2aaf348266c 3659,3712,3714-3715,10333,10410
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2ed20d33a0053f42fbbbb7e6fc3fae455c7838f",
+  "prompts": {},
+  "sessions": {
+    "s_0a5295bc18ccfb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8f054121-e1f1-447a-9eac-c0761b6f9f6e",
+        "model": "unknown"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
